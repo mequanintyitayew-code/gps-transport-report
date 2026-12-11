@@ -318,7 +318,8 @@
     </div>
 </div>
 
-<!-- Bulk Column Paste / Edit Modal --><div id="bulkColumnModal" class="modal-backdrop">
+<!-- Bulk Column Paste / Edit Modal -->
+<div id="bulkColumnModal" class="modal-backdrop">
     <div class="modal-card">
         <h3>📋 Bulk Column Paste / Edit (በብዛት ኮለምን ለመሙላት)</h3>
         <div class="bulk-controls">
@@ -515,8 +516,7 @@
             return;
         }
         if (saveNewCredentials(trimmedUser, newPass)) {
-            alert(`Username እና Password በተሳካ ሁኔታ ተቀይሯል!
-አዲስ Username: ${trimmedUser}`);
+            alert(`Username እና Password በተሳካ ሁኔታ ተቀይሯል!\nአዲስ Username: ${trimmedUser}`);
         }
     }
 
@@ -1082,7 +1082,8 @@
         let copied = 0;
         list.forEach(truck => {
             fillMissingSlotsForTruck(truck);
-            applyToDjiboutiGpsRules(truck);            copied++;
+            applyToDjiboutiGpsRules(truck);
+            copied++;
         });
         saveAllState();
         renderAllViews();
@@ -1337,8 +1338,7 @@
         const fieldKey = document.getElementById('bulkFieldSelect').value;
         const startRow = Math.max(1, parseInt(document.getElementById('bulkStartRow').value, 10) || 1);
         const list = (reportState[tabKey] || []).slice(startRow - 1);
-        document.getElementById('bulkValuesTextarea').value = list.map(r => String(r[fieldKey] ?? "")).join("
-");
+        document.getElementById('bulkValuesTextarea').value = list.map(r => String(r[fieldKey] ?? "")).join("\n");
     }
 
     function clearBulkTextarea() {
@@ -1349,9 +1349,7 @@
         const tabKey = document.getElementById('bulkTabSelect').value;
         const fieldKey = document.getElementById('bulkFieldSelect').value;
         const startRow = Math.max(1, parseInt(document.getElementById('bulkStartRow').value, 10) || 1);
-        const lines = document.getElementById('bulkValuesTextarea').value.split(/
-?
-/);
+        const lines = document.getElementById('bulkValuesTextarea').value.split(/\r?\n/);
         const list = reportState[tabKey] || [];
         let updatedCount = 0;
 
@@ -1384,7 +1382,8 @@
             applyToDjiboutiGpsRules(truck);
         });
         saveAllState();
-        renderAllViews();}
+        renderAllViews();
+    }
 
     function incrementDaysHalted() {
         (reportState[activeTab] || []).forEach(truck => {
@@ -1446,7 +1445,7 @@
             .filter(p => !isBlockedPlaceName(p.name))
             .slice()
             .sort((a, b) => b.name.length - a.name.length);
-        const found = places.find(p => new RegExp(`(^|[^a-zA-Z0-9])${p.name.replace(/[.*+?^${}()|[\]\]/g, "\$&")}($|[^a-zA-Z0-9])`, "i").test(raw));
+        const found = places.find(p => new RegExp(`(^|[^a-zA-Z0-9])${p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-zA-Z0-9])`, "i").test(raw));
         if (found) return sanitizeCityName(found.name);
         if (/gebre\s*guracha|gerba\s*guracha/i.test(raw)) return "Gerba Guracha";
         if (/addis\s*ababa/i.test(raw)) return "Kality";
@@ -1502,7 +1501,7 @@
 
     function normalizePlate(p) {
         let s = String(p || "").toUpperCase().trim();
-        s = s.replace(/ ET /g, "");
+        s = s.replace(/\bET\b/g, "");
         s = s.replace(/^(?:3|1|2|4|5)[-\s]+/g, "");
         return s.replace(/[^A-Z0-9]/g, "");
     }
@@ -1781,7 +1780,8 @@
                 }
             };
             reader.onerror = () => reject(reader.error || new Error("File read failed"));
-            reader.readAsArrayBuffer(file);});
+            reader.readAsArrayBuffer(file);
+        });
     }
 
     async function importArventoSlot(event, slot) {
@@ -1797,9 +1797,7 @@
             const { matchedCount, matchedPlatesList } = applyRowsToTargetLists(allRows, slot, allLists);
             saveAllState();
             renderAllViews();
-            alert(`${matchedCount} መኪኖች በ ${slot.toUpperCase()} (ከተማ + KM + Days Halted) ተሞልተዋል!
-${matchedPlatesList.slice(0, 30).join("
-")}`);
+            alert(`${matchedCount} መኪኖች በ ${slot.toUpperCase()} (ከተማ + KM + Days Halted) ተሞልተዋል!\n${matchedPlatesList.slice(0, 30).join("\n")}`);
         } catch (err) {
             alert("Excel ፋይል ማንበብ አልተቻለም: " + err.message);
         } finally {
@@ -1883,9 +1881,7 @@ ${matchedPlatesList.slice(0, 30).join("
             const summaryMsg = `✅ ZTrack Auto-Sync (${activeSlot}): ${totalRecords} records | ${matchedCount} መኪኖች (ከተማ + KM + Days Halted) ተሞልተዋል`;
             if (statusEl) statusEl.textContent = summaryMsg;
             if (!silent) {
-                alert(`${summaryMsg}
-${matchedPlatesList.slice(0, 25).join("
-")}`);
+                alert(`${summaryMsg}\n${matchedPlatesList.slice(0, 25).join("\n")}`);
             }
         } catch (err) {
             const errMsg = `❌ Sync አልተሳካም (server.py መሮጡን ያረጋግጡ): ${err.message}`;
@@ -1987,11 +1983,7 @@ ${matchedPlatesList.slice(0, 25).join("
         if (!truck) return;
         const curSec = truck.section || "main";
         const choice = prompt(
-            `ይህን መኪና (${truck.plate || "ያለ Plate"}) ወደየት ማዛወር ይፈልጋሉ?
-1 = Normal (ዋና)
-2 = Tebabri
-3 = Garage Long Time
-(አሁን ያለበት: ${curSec})`,
+            `ይህን መኪና (${truck.plate || "ያለ Plate"}) ወደየት ማዛወር ይፈልጋሉ?\n1 = Normal (ዋና)\n2 = Tebabri\n3 = Garage Long Time\n(አሁን ያለበት: ${curSec})`,
             curSec === "longGarage" ? "1" : (curSec === "tebabri" ? "3" : "2")
         );
         if (!choice) return;
@@ -2008,8 +2000,7 @@ ${matchedPlatesList.slice(0, 25).join("
 
         const defaultPos = secIndices.length > 0 ? (secIndices.length + 1) : 1;
         const posInput = prompt(
-            `በየትኛው ቁጥር (Position) ላይ ይጨመር?
-(ለምሳሌ ከ 1 እና 2 መካከል ለማስገባት 1.5 ወይም 2 ያስገቡ፤ በመጨረሻ ለመጨመር Enter ይበሉ)`,
+            `በየትኛው ቁጥር (Position) ላይ ይጨመር?\n(ለምሳሌ ከ 1 እና 2 መካከል ለማስገባት 1.5 ወይም 2 ያስገቡ፤ በመጨረሻ ለመጨመር Enter ይበሉ)`,
             String(defaultPos)
         );
         if (posInput === null) return;
@@ -2107,7 +2098,8 @@ ${matchedPlatesList.slice(0, 25).join("
         </tr>`;
     }
 
-    function renderFleetTable() {document.getElementById('countBorkena').textContent = (reportState.borkena || []).length;
+    function renderFleetTable() {
+        document.getElementById('countBorkena').textContent = (reportState.borkena || []).length;
         document.getElementById('countJerr').textContent = (reportState.jerr || []).length;
         document.getElementById('countGebya').textContent = (reportState.gebya || []).length;
         document.getElementById('countDynamic').textContent = (reportState.dynamic || []).length;
