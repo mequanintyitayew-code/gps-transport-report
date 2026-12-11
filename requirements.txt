@@ -1,2 +1,6 @@
-Flask
+flask
 gunicorn
+openpyxl
+pandas
+requests
+playwright
