@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily GPS Transport Report - All Fleets</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; margin: 0; padding: 14px; color: #111; }
+
+        /* Login Screen Styles */
+        .login-wrapper {
+            min-height: 92vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(26, 35, 126, 0.14);
+            border: 1px solid #cfd8dc;
+            overflow: hidden;
+        }
+        .login-header {
+            background: #1a237e;
+            color: #ffffff;
+            padding: 20px;
+            text-align: center;
+        }
+        .login-header h2 {
+            margin: 0 0 6px 0;
+            font-size: 1.25rem;
+        }
+        .login-header p {
+            margin: 0;
+            font-size: 0.82rem;
+            color: #c5cae9;
+        }
+        .login-body {
+            padding: 22px;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1a237e;
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1px solid #90a4ae;
+            border-radius: 6px;
+            font-size: 0.92rem;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
+        }
+        .btn-login {
+            width: 100%;
+            padding: 10px 14px;
+            background: #1a237e;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-login:hover {
+            background: #0d47a1;
+        }
+        .login-error {
+            display: none;
+            margin-bottom: 12px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            background: #ffebee;
+            border: 1px solid #ef9a9a;
+            color: #b71c1c;
+            font-size: 0.83rem;
+            font-weight: 600;
+        }
+        .login-footer-note {
+            margin-top: 12px;
+            font-size: 0.76rem;
+            color: #546e7a;
+            text-align: center;
+        }
+
+        /* Main Report App */
+        #appContainer { display: none; }
+        .container { max-width: 100%; margin: 0 auto; background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); }
+        .top-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #1a237e; padding-bottom: 12px; margin-bottom: 12px; }
+        .top-header h1 { margin: 0; font-size: 1.3rem; color: #1a237e; }
+        .actions-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        button { padding: 7px 13px; border: none; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 0.82rem; transition: 0.15s; }
+        .btn-blue { background: #1976d2; color: #fff; } .btn-blue:hover { background: #1565c0; }
+        .btn-green { background: #2e7d32; color: #fff; } .btn-green:hover { background: #1b5e20; }
+        .btn-purple { background: #6a1b9a; color: #fff; } .btn-purple:hover { background: #4a148c; }
+        .btn-orange { background: #ef6c00; color: #fff; } .btn-orange:hover { background: #e65100; }
+        .btn-teal { background: #00695c; color: #fff; } .btn-teal:hover { background: #004d40; }
+        .btn-dark { background: #37474f; color: #fff; } .btn-dark:hover { background: #263238; }
+        .btn-red { background: #c62828; color: #fff; padding: 3px 7px; font-size: 0.75rem; }
+        .btn-mini { background: #546e7a; color: #fff; padding: 2px 5px; font-size: 0.68rem; } .btn-mini:hover { background: #37474f; }
+        .btn-move-sec { background: #0277bd; color: #fff; padding: 2px 6px; font-size: 0.68rem; } .btn-move-sec:hover { background: #01579b; }
+        .btn-painter { background: #fbc02d; color: #111; border: 1px solid #f57f17; }
+        .btn-painter.active { background: #ff6f00; color: #fff; box-shadow: 0 0 0 3px rgba(255, 111, 0, 0.35); }
+        .painter-mode-active table.main-grid input.cell-input { cursor: crosshair !important; }
+        .painter-banner { display: none; background: #fff8e1; border: 1px solid #ffb300; color: #5d4037; padding: 6px 12px; border-radius: 5px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px; align-items: center; justify-content: space-between; gap: 10px; }
+
+        .sheet-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; background: #e8eef5; padding: 8px 12px; border-radius: 6px; align-items: center; }
+        .tab-btn { padding: 7px 14px; border: 1px solid #90caf9; background: #fff; color: #1a237e; border-radius: 5px; font-weight: 700; cursor: pointer; font-size: 0.84rem; }
+        .tab-btn.active { background: #1a237e; color: #fff; border-color: #1a237e; }
+
+        .summary-box { border: 1px solid #78909c; border-radius: 6px; overflow: hidden; background: #fff; max-width: 460px; margin-top: 16px; }
+        .summary-title { background: #263238; color: #fff; padding: 6px 10px; font-weight: 700; font-size: 0.85rem; }
+        .summary-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        .summary-table th, .summary-table td { border: 1px solid #90a4ae; padding: 4px 6px; text-align: center; }
+        .summary-table th { background: #eceff1; font-weight: 700; }
+        .summary-table td:first-child { text-align: left; font-weight: 600; }
+        .sum-gray { background: #cfd8dc; height: 14px; }
+        .sum-total { background: #e3f2fd; font-weight: 800; }
+
+        .control-panel { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; }
+        .control-panel h3 { margin: 0 0 8px 0; font-size: 0.9rem; color: #1b5e20; }
+        .slot-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .file-label { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 5px; font-weight: 600; font-size: 0.8rem; cursor: pointer; color: #fff; }
+        .lbl-morning { background: #2e7d32; } .lbl-lunch { background: #ef6c00; } .lbl-afternoon { background: #0277bd; }
+        .file-label input[type="file"] { display: none; }
+        .date-filter-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; background: #fff; padding: 6px 10px; border-radius: 4px; border: 1px solid #c8e6c9; }
+        .sync-status-line { margin-top: 7px; font-size: 0.78rem; font-weight: 600; color: #1b5e20; }
+
+        .toolbar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; background: #f8fafc; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; }
+        .toolbar-row input[type="text"] { padding: 5px 8px; border: 1px solid #90a4ae; border-radius: 4px; font-size: 0.85rem; font-weight: 600; width: 115px; }
+
+        .table-wrapper { overflow-x: auto; max-height: 75vh; border: 1px solid #78909c; }
+        table.main-grid { width: 100%; border-collapse: collapse; font-size: 0.77rem; white-space: nowrap; }
+        table.main-grid th, table.main-grid td { border: 1px solid #78909c; padding: 3px 5px; text-align: center; }
+        table.main-grid thead th { background: #eceff1; color: #111; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+        table.main-grid thead tr:nth-child(2) th { top: 24px; }
+
+        .plate-yellow { background-color: #ffff00 !important; color: #000 !important; font-weight: 700; }
+        .plate-red { background-color: #ff0000 !important; color: #000 !important; font-weight: 700; }
+        .plate-green { background-color: #92d050 !important; color: #000 !important; font-weight: 700; }
+        .plate-white { background-color: #ffffff !important; color: #000 !important; font-weight: 700; }
+        .to-blue { background-color: #8ea9db !important; color: #000 !important; font-weight: 700; }
+
+        /* Garage Long Time Row Modes:
+           1. full_red: ሙሉ ረድፍ ቀይ (#ff0000)
+           2. red_white: ቀይ እና ነጭ (red/white)
+           3. full_white: ሙሉ ነጭ (#ffffff)
+        */
+        tr.long-garage-full-red td { background-color: #ff0000 !important; color: #000 !important; font-weight: 700; }
+        tr.long-garage-red-white td { background-color: #ffffff; color: #000; font-weight: 700; }
+        tr.long-garage-red-white td:nth-child(5) { background-color: #ff0000 !important; color: #000 !important; }
+        tr.long-garage-full-white td { background-color: #ffffff !important; color: #000 !important; font-weight: 700; }
+
+        .section-row td { background: #eef3f8 !important; font-weight: 800; text-align: left !important; padding-left: 12px; color: #000; }
+
+        input.cell-input { width: 100%; min-width: 58px; border: 1px solid transparent; background: transparent; font-size: 0.77rem; font-family: inherit; color: inherit; font-weight: inherit; text-align: center; padding: 2px; box-sizing: border-box; }
+        input.cell-input.name { text-align: left; min-width: 135px; }
+        input.cell-input.no-col { min-width: 34px; width: 38px; font-weight: 700; }
+        input.cell-input.km { min-width: 48px; width: 54px; }
+        input.cell-input.cnt { min-width: 34px; width: 38px; }
+        input.cell-input:focus { border: 1px solid #1976d2; background: #fffde7; outline: none; }
+
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 999; align-items: center; justify-content: center; }
+        .modal-card { background: #fff; width: 95%; max-width: 820px; border-radius: 8px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+        .modal-card h3 { margin-top: 0; color: #1a237e; }
+        .grid-form { display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 8px; margin-bottom: 6px; }
+        .grid-form input { padding: 7px; border: 1px solid #90a4ae; border-radius: 4px; font-size: 0.82rem; }
+        .auto-hint { font-size: 0.78rem; color: #1b5e20; min-height: 18px; margin-bottom: 8px; font-weight: 600; }
+        .auto-hint.warn { color: #c62828; } .auto-hint.info { color: #0d47a1; }
+        .gmaps-helper-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #e3f2fd; border: 1px solid #90caf9; border-radius: 5px; padding: 7px 10px; margin-bottom: 10px; font-size: 0.78rem; color: #0d47a1; }
+        .bulk-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+        .bulk-controls select, .bulk-controls input { padding: 6px 8px; border: 1px solid #90a4ae; border-radius: 4px; font-size: 0.82rem; }
+        .bulk-textarea { width: 100%; height: 260px; box-sizing: border-box; font-family: monospace; font-size: 0.82rem; padding: 8px; border: 1px solid #90a4ae; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="loginScreen" class="login-wrapper">
+    <div class="login-card">
+        <div class="login-header">
+            <h2>🔐 Transport System Login</h2>
+            <p>Daily GPS Transport Report System</p>
+        </div>
+        <div class="login-body">
+            <div id="loginErrorBox" class="login-error">የተሳሳተ Username ወይም Password አስገብተዋል!</div>
+            <form onsubmit="handleLoginSubmit(event)">
+                <div class="form-group">
+                    <label for="loginUsername">Username</label>
+                    <input type="text" id="loginUsername" autocomplete="username" placeholder="Username ያስገቡ" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Password ያስገቡ" required>
+                </div>
+                <button type="submit" class="btn-login">➡️ Login (ግባ)</button>
+            </form>
+            <div class="login-footer-note">በትክክል Login ካደረጉ በኋላ የሪፖርት ሲስተሙ ይከፈታል።</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Report System -->
+<div id="appContainer">
+    <div class="container">
+        <div class="top-header">
+            <h1>🚛 Daily GPS Transport Report System</h1>
+            <div class="actions-bar">
+                <label class="btn-dark" style="cursor:pointer; display:inline-flex; align-items:center; gap:5px; padding:7px 13px; border-radius:5px; font-weight:600; font-size:0.82rem;">
+                    📂 የድሮውን Excel አስገባ (Load Base)
+                    <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importBaseDailyExcel(event)">
+                </label>
+                <button type="button" class="btn-teal" onclick="openBulkColumnModal()">📋 Bulk Column Paste / Edit</button>
+                <button type="button" class="btn-purple" onclick="openCityGpsModal()">📍 የከተሞች ዝርዝር (GPS Cities)</button>
+                <button type="button" class="btn-green" onclick="exportFormattedDailyExcel()">📥 ሙሉ Excel አውርድ (4 Sheets)</button>
+                <button type="button" class="btn-red" style="padding:7px 12px; font-size:0.82rem;" onclick="logoutSystem()">🚪 Logout</button>
+                <button type="button" class="btn-orange" style="padding:7px 12px; font-size:0.82rem;" onclick="changeCredentialsModal()">🔑 User/Pass ቀይር</button>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <h3>📥 GPS Report ማስገቢያ (ቀጥታ ከ ZTrack Server ወይም Excel ፋይል)</h3>
+            <div class="slot-buttons">
+                <button type="button" class="btn-purple" id="btnSyncArvento" onclick="syncFromArventoServer()">🔄 Sync from ZTrack</button>
+                <label class="file-label lbl-morning">🌅 Morning <input type="file" accept=".xlsx,.xls,.csv" multiple onchange="importArventoSlot(event, 'morning')"></label>
+                <label class="file-label lbl-lunch">☀️ Lunch <input type="file" accept=".xlsx,.xls,.csv" multiple onchange="importArventoSlot(event, 'lunch')"></label>
+                <label class="file-label lbl-afternoon">🌇 Afternoon <input type="file" accept=".xlsx,.xls,.csv" multiple onchange="importArventoSlot(event, 'afternoon')"></label>
+                <button type="button" class="btn-teal" onclick="pullForwardFromMorning()">⬇️ ባዶ Slot አሟላ</button>
+            </div>
+            <div class="date-filter-box">
+                <label><input type="checkbox" id="filterByArventoDate"> በተመረጠው ቀን ብቻ አጣራ:</label>
+                <input type="text" id="arventoTargetDate" style="width:95px; padding:3px 6px; border:1px solid #90a4ae; border-radius:4px;">
+                <span style="color:#555;">(ከ ZTrack ወይም Excel ሲገባ የሁሉም መኪኖች ከተማ እና KM በራሱ ይሞላል)</span>
+            </div>
+            <div id="autoSyncStatus" class="sync-status-line">ዝግጁ (Ready) — ZTrack Server ወይም Excel ይጠቀሙ</div>
+        </div>
+
+        <div class="sheet-tabs">
+            <span style="font-weight:700; color:#1a237e;">Sheet / ቡድን ይምረጡ:</span>
+            <button type="button" class="tab-btn active" id="tabBtnBorkena" onclick="switchSheetTab('borkena')">Borkena and yibelu (<span id="countBorkena">0</span>)</button>
+            <button type="button" class="tab-btn" id="tabBtnJerr" onclick="switchSheetTab('jerr')">JERR and Abat (<span id="countJerr">0</span>)</button>
+            <button type="button" class="tab-btn" id="tabBtnGebya" onclick="switchSheetTab('gebya')">Gebya (<span id="countGebya">0</span>)</button>
+            <button type="button" class="tab-btn" id="tabBtnDynamic" onclick="switchSheetTab('dynamic')">Dynamic and chalbex (<span id="countDynamic">0</span>)</button>
+        </div>
+
+        <div id="formatPainterBanner" class="painter-banner">
+            <span id="formatPainterText">🖌️ Format Painter ነቅቷል: መጀመሪያ ቀለሙን መቅዳት የሚፈልጉትን Plate-No ወይም To ሳጥን ላይ ክሊክ ያድርጉ።</span>
+            <button type="button" class="btn-red" onclick="disableFormatPainter()">✖️ Format Painter ዝጋ</button>
+        </div>
+
+        <div class="toolbar-row">
+            <label><b>Report Date:</b> <input type="text" id="reportDateInput" onchange="saveAllState()"></label>
+            <button type="button" class="btn-painter" id="btnFormatPainter" onclick="toggleFormatPainter()">🖌️ Format Painter</button>
+            <button type="button" class="btn-dark" id="btnLongGarageStyle" onclick="cycleLongGarageStyle()">🎨 Long Garage: Full Red</button>
+            <button type="button" class="btn-teal" onclick="incrementDaysHalted()">⏩ Days Halted +1</button>
+            <button type="button" class="btn-green" onclick="clearSlotGps('morning')">🧹 Morning አጽዳ</button>
+            <button type="button" class="btn-orange" onclick="clearSlotGps('lunch')">🧹 Lunch አጽዳ</button>
+            <button type="button" class="btn-blue" onclick="clearSlotGps('afternoon')">🧹 Afternoon አጽዳ</button>
+            <button type="button" class="btn-blue" onclick="addNewTruckRow('main')">➕ መኪና ጨምር</button>
+            <button type="button" class="btn-orange" onclick="addNewTruckRow('tebabri')">➕ Tebabbri ጨምር</button>
+            <button type="button" class="btn-red" style="padding:7px 12px; font-size:0.82rem;" onclick="addNewTruckRow('longGarage')">➕ Long Garage ጨምር</button>
+        </div>
+
+        <div class="table-wrapper" id="mainTableWrapper">
+            <table class="main-grid">
+                <thead>
+                    <tr>
+                        <th rowspan="2">No</th>
+                        <th rowspan="2">Name</th>
+                        <th rowspan="2">አሁን የያዘው መኪና</th>
+                        <th rowspan="2">የተቀየረው</th>
+                        <th rowspan="2">Plate-No</th>
+                        <th colspan="2">Traveled</th>
+                        <th rowspan="2">By-Gps Morning</th>
+                        <th rowspan="2">Morning KM</th>
+                        <th rowspan="2">By-Gps Lunch</th>
+                        <th rowspan="2">Lunch KM</th>
+                        <th rowspan="2">By-Gps Aftern</th>
+                        <th rowspan="2">Afternoon KM</th>
+                        <th rowspan="2">Days Halted</th>
+                        <th rowspan="2">Remark</th>
+                        <th colspan="5">Trip Count</th>
+                        <th rowspan="2">Actions</th>
+                    </tr>
+                    <tr>
+                        <th>From</th><th>To</th>
+                        <th>Habesha</th><th>Petro</th><th>Ybp</th><th>EPSE H</th><th>EPSE P</th>
+                    </tr>
+                </thead>
+                <tbody id="fleetTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="summary-box" id="locationSummaryBox">
+            <div class="summary-title">Location Summary (የአሁኑ ገጽ ማጠቃለያ)</div>
+            <table class="summary-table">
+                <thead>
+                    <tr><th>Location</th><th>Morning</th><th>Lunch</th><th>Afternoon</th></tr>
+                </thead>
+                <tbody id="locationSummaryBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Column Paste / Edit Modal -->
+<div id="bulkColumnModal" class="modal-backdrop">
+    <div class="modal-card">
+        <h3>📋 Bulk Column Paste / Edit (በብዛት ኮለምን ለመሙላት)</h3>
+        <div class="bulk-controls">
+            <label><b>Sheet:</b>
+                <select id="bulkTabSelect" onchange="loadBulkColumnValues()">
+                    <option value="borkena">Borkena and yibelu</option>
+                    <option value="jerr">JERR and Abat</option>
+                    <option value="gebya">Gebya</option>
+                    <option value="dynamic">Dynamic and chalbex</option>
+                </select>
+            </label>
+            <label><b>Column:</b>
+                <select id="bulkFieldSelect" onchange="loadBulkColumnValues()">
+                    <option value="no">No (ቁጥር)</option>
+                    <option value="name">Name (የሹፌር ስም)</option>
+                    <option value="currentTruck">አሁን የያዘው መኪና</option>
+                    <option value="changedTo">የተቀየረው</option>
+                    <option value="plate">Plate-No (ታርጋ)</option>
+                    <option value="from">From (መነሻ)</option>
+                    <option value="to">To (መድረሻ)</option>
+                    <option value="gpsMorning">By-Gps Morning</option>
+                    <option value="kmMorning">Morning KM</option>
+                    <option value="gpsLunch">By-Gps Lunch</option>
+                    <option value="kmLunch">Lunch KM</option>
+                    <option value="gpsAftern">By-Gps Aftern</option>
+                    <option value="kmAftern">Afternoon KM</option>
+                    <option value="halted">Days Halted</option>
+                    <option value="remark">Remark</option>
+                </select>
+            </label>
+            <label><b>መጀመሪያ ረድፍ (Start Row #):</b>
+                <input type="number" id="bulkStartRow" value="1" min="1" style="width:70px;" onchange="loadBulkColumnValues()">
+            </label>
+            <button type="button" class="btn-orange" onclick="clearBulkTextarea()">🧹 ሳጥኑን አጽዳ</button>
+        </div>
+        <textarea id="bulkValuesTextarea" class="bulk-textarea" placeholder="እያንዳንዱን መስመር (row) በአዲስ መስመር እዚህ Paste ያድርጉ..."></textarea>
+        <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn-green" onclick="applyBulkColumnValues()">✅ ወደ ሰንጠረዡ አስገባ (Apply)</button>
+            <button type="button" class="btn-dark" onclick="document.getElementById('bulkColumnModal').style.display='none'">ዝጋ (Close)</button>
+        </div>
+    </div>
+</div>
+
+<!-- City GPS Modal -->
+<div id="cityGpsModal" class="modal-backdrop">
+    <div class="modal-card">
+        <h3>📍 የኢትዮጵያ ከተሞች ዝርዝር እና አዲስ መጨመሪያ (<span id="totalCitiesCountBadge">0</span> ከተሞች)</h3>
+        <div class="gmaps-helper-bar">
+            <span>🗺️ <b>ትክክለኛ ኮርዲኔት ከ Google Maps:</b> Google Maps ላይ ቦታውን Right-Click አድርገው ቁጥሩን Copy ካደረጉ በኋላ እዚህ <b>Latitude</b> ላይ Paste ሲያደርጉ ሁለቱንም በራሱ ይሞላል!</span>
+            <button type="button" class="btn-blue" style="padding:5px 10px; font-size:0.76rem;" onclick="openGoogleMapsForCity()">🌍 Google Maps ክፈት</button>
+        </div>
+        <div class="grid-form">
+            <input type="text" id="gpsCityName" list="knownCityDatalist" placeholder="የከተማ ስም (ለምሳሌ: Hayu)" oninput="scheduleOnlineCityLookup()" onblur="lookupCityCoordsOnline()">
+            <datalist id="knownCityDatalist"></datalist>
+            <input type="text" id="gpsCityLat" placeholder="Latitude (ወይም Lat, Lon Paste)" onpaste="handleLatLonPaste(event)" oninput="splitLatLonIfCombined(this.value)">
+            <input type="number" step="any" id="gpsCityLon" placeholder="Longitude">
+            <button type="button" class="btn-green" onclick="saveNewGpsPlace()">💾 አስቀምጥ / አስተካክል</button>
+        </div>
+        <div id="cityAutoFillHint" class="auto-hint"></div>
+        <div style="margin-bottom:8px; display:flex; gap:8px;">
+            <input type="text" id="citySearchFilter" placeholder="🔍 ከተማ ፈልግ..." style="flex:1; box-sizing:border-box; padding:7px; border:1px solid #90caf9; border-radius:4px;" oninput="renderGpsPlacesTable()">
+            <button type="button" class="btn-orange" style="padding:6px 10px; font-size:0.76rem;" onclick="restoreDeletedBuiltinCities()">♻️ የጠፉ ነባር ከተሞችን መልስ</button>
+        </div>
+        <div style="max-height:300px; overflow-y:auto; border:1px solid #ccc;">
+            <table class="main-grid">
+                <thead><tr><th>የከተማ ስም (City Name)</th><th>Latitude</th><th>Longitude</th><th>ሁኔታ</th><th>አስተካክል / አጥፋ</th></tr></thead>
+                <tbody id="gpsCityTbody"></tbody>
+            </table>
+        </div>
+        <div style="margin-top:12px; text-align:right;">
+            <button type="button" class="btn-dark" onclick="document.getElementById('cityGpsModal').style.display='none'">ዝጋ (Close)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const LOGIN_CONFIG = {
+        defaultUsername: "admin",
+        defaultPassword: "1234",
+        credsKey: "transport_system_credentials_v1",
+        sessionKey: "transport_system_authenticated_v1",
+        savedUserKey: "transport_system_saved_user_v1"
+    };
+
+    let appInitialized = false;
+
+    function getActiveCredentials() {
+        try {
+            const raw = localStorage.getItem(LOGIN_CONFIG.credsKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.username && parsed.password) {
+                    return { username: String(parsed.username), password: String(parsed.password) };
+                }
+            }
+        } catch (e) {}
+        return { username: LOGIN_CONFIG.defaultUsername, password: LOGIN_CONFIG.defaultPassword };
+    }
+
+    function saveNewCredentials(newUser, newPass) {
+        const cleanUser = String(newUser || "").trim();
+        const cleanPass = String(newPass || "");
+        if (!cleanUser || !cleanPass) return false;
+        try {
+            localStorage.setItem(LOGIN_CONFIG.credsKey, JSON.stringify({ username: cleanUser, password: cleanPass }));
+            localStorage.setItem(LOGIN_CONFIG.savedUserKey, cleanUser);
+        } catch (e) {}
+        return true;
+    }
+
+    function isAuthenticated() {
+        try {
+            return sessionStorage.getItem(LOGIN_CONFIG.sessionKey) === "true";
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function setAuthenticated(val) {
+        try {
+            if (val) sessionStorage.setItem(LOGIN_CONFIG.sessionKey, "true");
+            else sessionStorage.removeItem(LOGIN_CONFIG.sessionKey);
+        } catch (e) {}
+    }
+
+    function showLoginScreen(clearError = true) {
+        document.getElementById("loginScreen").style.display = "flex";
+        document.getElementById("appContainer").style.display = "none";
+        if (clearError) {
+            document.getElementById("loginErrorBox").style.display = "none";
+        }
+        try {
+            const creds = getActiveCredentials();
+            const savedUser = localStorage.getItem(LOGIN_CONFIG.savedUserKey) || creds.username;
+            const uEl = document.getElementById("loginUsername");
+            if (uEl && savedUser) uEl.value = savedUser;
+        } catch (e) {}
+        setTimeout(() => {
+            const uInput = document.getElementById("loginUsername");
+            if (uInput) uInput.focus();
+        }, 50);
+    }
+
+    function showMainApp() {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("appContainer").style.display = "block";
+        if (!appInitialized) {
+            appInitialized = true;
+            loadState();
+            populateCityDatalist();
+            renderAllViews();
+        } else {
+            renderAllViews();
+        }
+    }
+
+    function handleLoginSubmit(event) {
+        event.preventDefault();
+        const u = (document.getElementById("loginUsername").value || "").trim();
+        const p = document.getElementById("loginPassword").value || "";
+        const errBox = document.getElementById("loginErrorBox");
+        const creds = getActiveCredentials();
+
+        if (u === creds.username && p === creds.password) {
+            errBox.style.display = "none";
+            try { localStorage.setItem(LOGIN_CONFIG.savedUserKey, u); } catch (e) {}
+            setAuthenticated(true);
+            document.getElementById("loginPassword").value = "";
+            showMainApp();
+        } else {
+            errBox.style.display = "block";
+        }
+    }
+
+    function logoutSystem() {
+        setAuthenticated(false);
+        document.getElementById("loginPassword").value = "";
+        showLoginScreen(true);
+    }
+
+    function changeCredentialsModal() {
+        const current = getActiveCredentials();
+        const newUser = prompt("አዲስ Username ያስገቡ:", current.username);
+        if (newUser === null) return;
+        const trimmedUser = newUser.trim();
+        if (!trimmedUser) {
+            alert("Username ባዶ መሆን አይችልም።");
+            return;
+        }
+        const newPass = prompt("አዲስ Password ያስገቡ:", current.password);
+        if (newPass === null) return;
+        if (!newPass) {
+            alert("Password ባዶ መሆን አይችልም።");
+            return;
+        }
+        if (saveNewCredentials(trimmedUser, newPass)) {
+            alert(`Username እና Password በተሳካ ሁኔታ ተቀይሯል!\nአዲስ Username: ${trimmedUser}`);
+        }
+    }
+
+    function getComputerTodayDate() {
+        const now = new Date();
+        return `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
+    }
+
+    const STATE_KEY = "arvento_full_daily_report_final_v121";
+    const GPS_PLACES_KEY = "arvento_custom_gps_places_v60";
+    const PROTECTED_CUSTOM_CITIES_KEY = "arvento_protected_custom_cities_v60";
+    const DELETED_BUILTIN_CITIES_KEY = "arvento_deleted_builtin_cities_v60";
+    const LONG_GARAGE_STYLE_KEY = "arvento_long_garage_style_v1";
+
+    const BLOCKED_PLACE_NAMES = new Set([
+        "fetching", "fetch", "loading", "unload", "unloading", "invalid",
+        "coordinates", "coordinate", "unknown", "none", "null", "undefined",
+        "street", "route", "zone", "region", "country", "ethiopia",
+        "somali", "oromia", "amhara", "afar", "address", "location"
+    ]);
+
+    function isBlockedPlaceName(name) {
+        const clean = String(name || "").trim().toLowerCase();
+        if (!clean) return true;
+        if (BLOCKED_PLACE_NAMES.has(clean)) return true;
+        if (/^(fetch|load|unload|invalid|coord)/i.test(clean)) return true;
+        return false;
+    }
+
+    function sanitizeCityName(name) {
+        const trimmed = String(name || "").trim();
+        if (!trimmed || isBlockedPlaceName(trimmed)) return "";
+        return trimmed;
+    }
+
+    const ETHIOPIA_ALL_CITIES = [
+        ["Tulu Dimtu", 8.862935, 38.827179], ["Mambuk", 11.159022, 36.343703], ["Gilgel Beles", 11.159222, 36.343985],
+        ["Chagni", 10.958287, 36.498955], ["Gorfo", 9.43333, 38.83333], ["Duber", 9.462272, 38.880466],
+        ["Muke Turi", 10.992283, 39.558102], ["Debre Tsige", 9.633059, 38.831561], ["Debre Libanos", 9.72957, 38.816768],
+        ["Ali Doro", 9.7667, 38.5167], ["Gerba Guracha", 9.8094, 38.414082], ["Gohatsion", 10.007318, 38.246938],
+        ["Filkilik", 10.0506, 38.2486], ["Wejel", 10.23, 38.02], ["Lumame", 10.251782, 37.938926],
+        ["Amber", 10.25262, 37.842187], ["Amanuel", 10.439216, 37.566657], ["Dembecha", 10.55, 37.4833],
+        ["Jiga", 10.6667, 37.3667], ["Mankusa", 10.698, 37.1768], ["Bure", 10.7, 37.0667],
+        ["Tilili", 10.853348, 37.022038], ["Durbete", 11.356595, 36.955874], ["merawi", 11.41795, 37.16029],
+        ["Addis Kidam", 11.0833, 36.8833], ["Hamusit", 11.78333, 37.561338], ["Aykel", 12.54787, 37.06321],
+        ["Maksenyit", 12.3833, 37.55], ["Emfraz", 12.2583, 37.6292], ["Addis Zmen", 12.1236, 37.7796],
+        ["wereta", 11.923671, 37.696427], ["Debre Zebit", 11.814317, 38.58685], ["Filakit", 11.76228, 38.750173],
+        ["Gashena", 11.6879, 38.9233], ["Hara Gebeya", 11.841837, 39.738653], ["Molale", 10.119205, 39.660662],
+        ["Mezezo", 9.98333, 39.75], ["Ataye", 10.344896, 39.957461], ["Debre Sina", 9.85048, 39.763476],
+        ["Chacha", 10.01667, 39.3], ["Sheno", 9.3333, 39.3], ["Holeta", 9.059423, 38.490194],
+        ["ELIBABURE BURE", 8.2833, 35.1], ["Sibo", 8.24064, 35.239754], ["Gore", 8.152598, 35.537115],
+        ["Hurumu", 8.3333, 35.6833], ["Yayu", 8.3358, 35.8225], ["Kumbabe", 8.36092, 36.12141],
+        ["Yembero", 8.07, 36.46], ["Mizan Tepi", 7.2, 35.45], ["Binch Sheko Genja", 7.0622, 35.7037],
+        ["Mizan Teferi", 6.956864, 35.554443], ["Temenja Yazhi", 7.100345, 35.74975], ["Koda", 7.12, 35.73],
+        ["Chena Woreda", 7.1587, 35.828], ["Dimbira", 7.2529, 35.8852], ["Wushwush", 7.300429, 36.140486],
+        ["Diri", 7.381707, 36.287284], ["Sembo", 7.55, 36.6167], ["Seka", 7.602785, 36.723936],
+        ["Deneba", 7.8333, 37.3667], ["Sekoru", 7.9167, 37.4167], ["Natri", 8.039766, 37.447342],
+        ["Kumbi", 8.129093, 37.492477], ["Abelti", 8.17508, 37.573352], ["Goro shewa", 8.3833, 37.85],
+        ["Gurura", 8.439473, 37.923688], ["Waliso", 8.538859, 37.976185], ["Tulu Bolo", 8.661029, 38.214006],
+        ["Asigori", 8.789621, 38.331137], ["Teji", 8.839037, 38.379643], ["Tefki", 8.847913, 38.4993],
+        ["Alem Gena", 8.935525, 38.661273], ["Tiya", 8.437331, 38.609296], ["Koshe", 8.013299, 38.532073],
+        ["Inseno", 8.0667, 38.4667], ["Terga City", 7.92, 38.22], ["Kibet", 8.026525, 38.330095],
+        ["Worabe", 7.853449, 38.187296], ["Kerate", 7.73333, 38.11667], ["Doyo Gena", 7.353056, 37.783084],
+        ["Shene", 7.13333, 37.95], ["Tula", 6.958753, 38.478357], ["Yirba", 6.718, 38.448],
+        ["Dimtu", 6.931548, 38.125205], ["Kercheche", 6.952534, 37.985307], ["Wajifo", 6.456389, 37.744459],
+        ["Selam Ber", 6.4753, 37.4633], ["Birbir", 6.3833, 37.7333], ["Kemba", 6.0581, 37.1768],
+        ["Gerese", 5.9167, 37.3], ["Morka", 6.43333, 37.3], ["Malanaha", 6.4, 37.09],
+        ["Gelta", 6, 36.6], ["Beto", 6.05, 36.8833], ["Bere Beka", 5.95, 36.79],
+        ["Kako", 5.6667, 36.6333], ["Keyafer", 5.5193, 36.7362], ["Woito", 5.3732, 36.9904],
+        ["Gidole", 5.650546, 37.366053], ["Gato", 5.54, 37.42], ["Karat", 5.3398, 37.4424],
+        ["Yebelo", 4.8833, 38.0833], ["Finchawa", 9.9, 37.45], ["Gerba", 11.163422, 39.934756],
+        ["Kochere", 6, 38.25], ["Hambala", 5.87, 38.59], ["Abel", 6.08, 38.21],
+        ["Fiseha Genet", 6.1167, 38.2], ["Yirga Chefe", 6.16667, 38.2], ["Wenago", 6.3167, 38.2667],
+        ["Chichu", 6.363652, 38.30787], ["Aleta Chiko", 6.59, 38.34], ["Teticha", 9.43333, 38.3333],
+        ["Adami Tulu", 7.8642, 38.708522], ["Biyo-Qaboobe", 10.417143, 42.573626], ["Harmukale", 9.81966, 42.142137],
+        ["Kalabeyr", 9.7, 42.1], ["Degehabur", 8.220294, 43.558405], ["Kebri Beyah", 9.100063, 43.178673],
+        ["Fafan", 9.25, 43], ["babile", 9.222, 42.3299], ["Kersa", 9.25, 41.6667],
+        ["lange", 9.3683, 41.8222], ["kulubi", 9.42694, 41.68305], ["Chelenko", 9.396626, 41.560351],
+        ["Kobo", 9.3764, 41.4744], ["Karamile", 9.3768, 41.3774], ["Boreda", 9.3354, 41.2857],
+        ["Debeso", 9.13945, 41.01411], ["Arba Reketi", 9.053599, 40.911735], ["Bardoode", 9.0217389, 40.381704],
+        ["Melka Sede", 9.241661, 40.145982], ["Melka Werer", 9.345273, 40.17546], ["Motta", 11.0833, 37.8667],
+        ["Garage", 8.887312, 38.774132], ["Djibouti", 11.588, 43.145], ["Djibouti", 11.491, 43.186],
+        ["Djibouti", 11.594, 43.081], ["Djibouti", 11.1558, 42.7125], ["Djibouti", 11.1198, 42.6755],
+        ["Hayu", 11.915025, 41.571503], ["Dicheto", 11.88, 40.96], ["Gedamaitu", 10.55, 40.58],
+        ["Melka Werer", 9.3333, 40.1667], ["Bardoode", 9.0219446, 40.3813421], ["Undafoo", 8.85, 37.85],
+        ["Koye Feche", 8.885, 38.82], ["Dewele", 11.065, 42.63], ["Ayesha", 10.75, 42.5667],
+        ["Shinile", 9.6833, 41.85], ["Hoyale", 10.872152, 40.685688], ["Hoyale", 10.787519, 40.658119],
+        ["Adaytu", 11.135, 40.768], ["Onale", 11.28, 40.79], ["Mile", 11.4167, 40.7667],
+        ["Mateka", 9.959144, 40.534592], ["Gewane", 10.1667, 40.65], ["Awash Arba", 9.1333, 40.1667],
+        ["Awash", 8.9833, 40.1667], ["Metehara", 8.909053, 39.912899], ["Serdo", 11.961, 41.309],
+        ["Semera", 11.79, 41.005], ["Logiya", 11.7333, 40.9833], ["Dubti", 11.7325, 41.0822],
+        ["Asaita", 11.5683, 41.4386], ["Chifra", 11.6333, 40], ["Bati", 11.1833, 40.0167],
+        ["Kemise", 10.7167, 39.8667], ["Kality", 8.9011199, 38.76247], ["Akaki", 8.8873935, 38.7716483],
+        ["Nifas Silk", 8.958, 38.759], ["Nefas Silk Hana", 8.9506916, 38.7478433], ["Mekanisa", 8.98, 38.73],
+        ["Bole", 9.0192, 38.7525], ["Summit", 9.0067, 38.8436], ["Lemi Kura", 9.015, 38.865],
+        ["Kolfe", 9.015, 38.695], ["Tatek", 9.055, 38.635], ["Burayu", 9.02674, 38.6602216],
+        ["Sululta", 9.1833, 38.75], ["Sendafa", 9.15, 39.0333], ["Sebeta", 8.9167, 38.6167],
+        ["Gelan", 8.83765, 38.8358966], ["Debre Gelan", 8.81, 38.86], ["Dukem", 8.8, 38.9],
+        ["Di Yuan Ceramic", 8.795, 38.905], ["Bishoftu", 8.7134866, 39.0466983], ["Mojo", 8.6040916, 39.1412599],
+        ["Koka", 8.4667, 39.15], ["Adama", 8.54, 39.27], ["Welenchiti", 8.66, 39.42],
+        ["Asella", 7.95, 39.1333], ["Bekoji", 7.55, 39.25], ["Robe", 7.1167, 40],
+        ["Goba", 7, 39.9833], ["Dodola", 6.9833, 39.1833], ["Alem Tena", 8.3, 38.95],
+        ["Meki", 8.15, 38.8167], ["Ziway", 7.9333, 38.7167], ["Bulbula", 7.7167, 38.65],
+        ["Arsi Negele", 7.361235, 38.6839716], ["Shashemene", 7.2, 38.6], ["Kofele", 7.0667, 38.7833],
+        ["Ambo", 8.9833, 37.85], ["Guder", 8.9667, 37.7667], ["Ginchi", 9.0167, 38.1333],
+        ["Bako", 9.1167, 37.05], ["Nekemte", 9.0833, 36.55], ["Gimbi", 9.1667, 35.8333],
+        ["Dembi Dollo", 8.5333, 34.8], ["Dire Dawa", 9.6194516, 41.8154766], ["Hurso", 9.6167, 41.65],
+        ["Erer", 9.5667, 41.3833], ["Mieso", 9.2333, 40.75], ["Chiro", 9.0667, 40.8667],
+        ["Hirna", 9.2167, 41.1], ["Haramaya", 9.4, 42.0167], ["Harar", 9.3139, 42.1181],
+        ["Jijiga", 9.35, 42.8], ["Tog Wajale", 9.6, 43.3333], ["Kebri Dahar", 6.7333, 44.2667],
+        ["Gode", 5.95, 43.55], ["Butajira", 8.1167, 38.3667], ["Enseno", 8.0667, 38.5],
+        ["Welkite", 8.2833, 37.7833], ["Abeshge", 8.2167, 37.65], ["Endibir", 7.95, 37.8833],
+        ["Gubre", 8.2667, 37.8], ["Saja", 7.956097, 37.437218], ["Hossana", 7.55, 37.85],
+        ["Durame", 7.2333, 37.8833], ["Halaba Kulito", 7.3067, 38.115], ["Alaba", 7.31, 38.12],
+        ["Sodo", 6.85, 37.75], ["Boditi", 6.95, 37.8667], ["Areka", 7.0667, 37.7],
+        ["Hawassa", 7.0621, 38.4763], ["Morocho", 7.45, 38.58], ["Yirgalem", 6.75, 38.4167],
+        ["Aleta Wondo", 6.6, 38.4167], ["Dilla", 6.4167, 38.3167], ["Bule Hora", 5.6333, 38.2333],
+        ["Yabelo", 4.8833, 38.0833], ["Mega", 4.05, 38.3], ["Moyale", 3.5333, 39.05],
+        ["Arba Minch", 6.0333, 37.55], ["Sawla", 6.3, 36.8833], ["Konso", 5.3333, 37.4333],
+        ["Jinka", 5.7833, 36.5667], ["Turmi", 4.9667, 36.5], ["Mizan Aman", 7, 35.5833],
+        ["Bonga", 7.2667, 36.2333], ["Amiyo", 7.38, 36.35], ["Tepi", 7.2, 35.4167],
+        ["Tercha", 7.15, 37.1667], ["Jimma", 7.6667, 36.8333], ["Asendabo", 7.7667, 37.2333],
+        ["Serbo", 7.7, 36.9667], ["Agaro", 7.85, 36.6], ["Bedele", 8.45, 36.35],
+        ["Metu", 8.3, 35.5833], ["Gambella", 8.25, 34.5833], ["Assosa", 10.0667, 34.5333],
+        ["Mendi", 9.8, 35.1], ["Chancho", 9.3, 38.75], ["Mugher", 9.4667, 38.35],
+        ["Fiche", 9.8, 38.7333], ["Dejen", 10.1667, 38.1333], ["Bichena", 10.45, 38.2],
+        ["Debre Markos", 10.35, 37.7333], ["Finote Selam", 10.7, 37.2667], ["Bure Damot", 10.7, 37.0667],
+        ["Dangila", 11.2667, 36.85], ["Injibara", 10.95, 36.9333], ["Bahir Dar", 11.5936, 37.3908],
+        ["Adet", 11.2667, 37.4833], ["Woreta", 11.9167, 37.7], ["Debre Tabor", 11.85, 38.0167],
+        ["Nefas Mewcha", 11.7333, 38.4667], ["Gondar", 12.6, 37.4667], ["Azezo", 12.5333, 37.4333],
+        ["Maksegnit", 12.3833, 37.5667], ["Metema", 12.95, 36.15], ["Humera", 14.3, 36.6167],
+        ["Debre Birhan", 9.6833, 39.5333], ["Shewa Robit", 10, 39.9], ["Kombolcha", 11.0651599, 38.2058366],
+        ["Dessie", 11.1333, 39.6333], ["Woldiya", 11.8333, 39.6], ["Lalibela", 12.0333, 39.0333],
+        ["Alamata", 12.4167, 39.55], ["Korem", 12.5, 39.5167], ["Maychew", 12.7833, 39.5333],
+        ["Mekelle", 13.4967, 39.4753], ["Wukro", 13.7833, 39.6], ["Adigrat", 14.2767, 39.4614],
+        ["Axum", 14.1211, 38.7234], ["Shire", 14.1, 38.2833]
+    ].map(([name, lat, lon]) => ({ name, lat, lon }));
+
+    const VERIFIED_ETHIOPIA_COORDS = {
+        "hayu": [11.915025, 41.571503], "serdo": [11.9610, 41.3090], "dicheto": [11.8800, 40.9600],
+        "gedamaitu": [10.5500, 40.5800], "gadamaitu": [10.5500, 40.5800], "melka werer": [9.345273, 40.17546],
+        "bardoode": [9.0217389, 40.381704], "tulu dimtu": [8.862935, 38.827179], "djibouti": [11.5880, 43.1450],
+        "gerba guracha": [9.8094, 38.414082]
+    };
+
+    function makeRow(sec, no, name, cur, chg, plate, pCol, from, to, tCol, gM, kM, gL, kL, gA, kA, halt, rem, h, p, y, eh, ep) {
+        return {
+            section: sec, no, name, currentTruck: cur, changedTo: chg, plate, plateColor: pCol,
+            from, to, toColor: tCol,
+            gpsMorning: sanitizeCityName(gM), kmMorning: kM,
+            gpsLunch: sanitizeCityName(gL), kmLunch: kL,
+            gpsAftern: sanitizeCityName(gA), kmAftern: kA,
+            halted: halt, remark: rem,
+            habesha: h, petro: p, ybp: y, epseH: eh, epseP: ep,
+            _clearedMorning: false, _clearedLunch: false, _clearedAftern: false
+        };
+    }
+
+    const FULL_BORKENA_SAMPLE = [
+        makeRow("main", 1, "Dadi Lemesa", "Borkena", "", "A25009/36422", "yellow", "ASENDABO", "Djibouti", "", "Hayu", 108.1, "", "", "", "", "Moving", "", 9, 3, 0, 1, 1),
+        makeRow("main", 2, "Asefa Abera", "Borkena", "", "A25012/36419", "red", "Djibouti", "Nifas Silk", "blue", "Gewane", 120.91, "", "", "", "", "Moving", "", 9, 3, 0, 1, 0),
+        makeRow("main", 3, "Belachew Achamyleh", "Borkena", "", "46979/15685", "", "KOLFE", "Djibouti", "", "Garage", "", "", "", "", "", "101Day Garage", "", 9, 1, 0, 0, 1),
+        makeRow("main", 4, "Tegenu Damte", "Borkena", "Dynamic", "46980/15682", "", "DEJEN", "Djibouti", "", "Garage", "", "", "", "", "", "3Day garage", "", 8, 5, 0, 1, 0),
+        makeRow("main", 5, "Gizachew Achamyele", "Borkena", "", "46983/15688", "", "ELIBABUR-BURE", "Djibouti", "", "Garage", "", "", "", "", "", "3Day garage", "", 7, 1, 0, 0, 1),
+        makeRow("main", 6, "Aemero Gebeyehu", "Borkena", "Daynamic", "48161/31057", "yellow", "NifasSilk", "Djibouti", "", "Bishoftu", 45.25, "", "", "", "", "Moving", "", 8, 3, 1, 1, 0),
+        makeRow("main", 7, "Belachew Andualem", "Borkena", "", "48162/36420", "", "Summit", "Djibouti", "", "Garage", "", "", "", "", "", "151Day garage", "Calibration", 5, 2, 1, 1, 0),
+        makeRow("main", 8, "Minale chanie", "Borkena", "", "48164/15682", "green", "Gerba", "Djibouti", "", "Djibouti", "", "", "", "", "", "2Day Djibouti", "Car Accide", 7, 1, 0, 0, 1),
+        makeRow("main", 9, "", "Borkena", "", "48165/29286", "", "Aletawondo", "Djibouti", "", "Garage", "", "", "", "", "", "204Day garage", "", 4, 1, 0, 0, 1),
+        makeRow("main", 10, "Theodros yermed", "Borkena", "Dynamic", "48166/31061", "", "Bench Sheko", "Djibouti", "", "Garage", "", "", "", "", "", "15Day garage", "", 13, 0, 0, 0, 0),
+        makeRow("main", 11, "Adam Lashitew", "Borkena", "", "69581/20481", "red", "Djibouti", "ASENDABO", "blue", "Metehara", "", "", "", "", "", "Moving", "", 12, 2, 0, 0, 1),
+        makeRow("main", 12, "Tadese Shite", "Borkena", "", "69582/31056", "green", "MEGA", "Djibouti", "", "Djibouti", "", "", "", "", "", "5Day Djibouti", "", 11, 1, 0, 0, 0),
+        makeRow("main", 13, "Tseganeh zegeye", "Borkena", "", "69584/20484", "yellow", "Tatek", "Djibouti", "", "Kality", "", "", "", "", "", "22Day Kality", "", 15, 1, 0, 0, 0),
+        makeRow("main", 14, "Amare Gedamu", "Borkena", "", "69585/20485", "red", "Djibouti", "Kolfe", "blue", "Gedamaitu", 54.2, "", "", "", "", "Moving", "", 12, 1, 1, 0, 1),
+        makeRow("main", 15, "Lamesgnew biyadge", "Borkena", "Dynamic", "69587/20487", "", "Nifas silk", "Djibouti", "", "Garage", "", "", "", "", "", "1Day Garage", "", 9, 1, 0, 1, 1),
+        makeRow("main", 16, "Dires Getachew", "Borkena", "", "69588/20496", "yellow", "Di Yuan Ceramic", "Djibouti", "", "Welenchiti", 32.04, "", "", "", "", "Moving", "", 15, 3, 1, 0, 0),
+        makeRow("main", 17, "Kasahun Alemu", "Borkena", "Dynamic", "69589/20489", "", "DOYO GENA", "Djibouti", "", "Garage", "", "", "", "", "", "3Day Garage", "", 4, 1, 0, 0, 2),
+        makeRow("main", 18, "Bekalu Motbaynor", "Borkena", "Dynamic", "69590/20490", "", "KOLFE", "Djibouti", "", "Garage", "", "", "", "", "", "3Day Garage", "", 8, 2, 0, 2, 0),
+        makeRow("main", 19, "shewangizaw Taze", "Borkena", "", "69591/20491", "", "Doyo Gena", "Djibouti", "", "Garage", "", "", "", "", "", "6Day Garage", "", 9, 1, 0, 1, 1),
+        makeRow("main", 20, "Kasahun desta", "Abatneh", "Borkena", "69593/20493", "", "Di Yuan", "Djibouti", "", "Garage", "", "", "", "", "", "70Day Garage", "", 8, 0, 0, 1, 0),
+        makeRow("main", 21, "Zelalem Tilahun", "Borkena", "", "69594/20494", "green", "TETICHA", "Djibouti", "", "Djibouti", "", "", "", "", "", "2Day Djibouti", "", 16, 3, 0, 0, 0),
+        makeRow("main", 22, "Simachew Melese", "Borkena", "", "69595/20495", "yellow", "SEMEN BENCH", "Djibouti", "", "Welkit", 45.15, "", "", "", "", "Moving", "", 13, 2, 0, 0, 0),
+        makeRow("main", 23, "Yetayal Getachew", "Borkena", "Gebeya", "69597/20497", "green", "MUGHER CEMENT", "Djibouti", "", "Djibouti", "", "", "", "", "", "10Day Djibouti", "", 12, 1, 0, 1, 0),
+        makeRow("main", 24, "Abuye Abeje", "Borkena", "Gebeya", "69598/20498", "green", "MUGHER CEMENT", "Djibouti", "", "Djibouti", "", "", "", "", "", "1Day Djibouti", "", 13, 2, 0, 0, 1),
+        makeRow("main", 25, "Derbe Kebede", "Borkena", "", "69599/20499", "red", "Djibouti", "ELIBABURE BURE", "blue", "Welenchiti", 60.59, "", "", "", "", "Moving", "", 12, 3, 0, 0, 0),
+        makeRow("main", 26, "Solomon Tibebu", "Borkena", "", "69600/20500", "", "Nifas silk", "Djibouti", "", "Garage", "", "", "", "", "", "25Day Garage", "", 12, 2, 0, 0, 1),
+        makeRow("main", 27, "", "Yibelu", "", "73771/22576", "", "Bench Sheko", "Djibouti", "", "Garage", "", "", "", "", "", "250Day Garage", "", 5, 0, 0, 0, 0),
+        makeRow("main", 28, "Yirsaw kirub", "Yibelu", "Dynamic", "75167/21832", "", "Lemikura", "Djibouti", "", "Garage", "", "", "", "", "", "150Day Garage", "", 8, 0, "", 0, 0),
+        makeRow("main", 29, "Sultanu Melkamu", "Yibelu", "Borkena", "77447/23246", "", "MUGHER TATEK", "Djibouti", "", "Garage", "", "", "", "", "", "155Day Garage", "", 2, 3, "", 0, 0),
+        makeRow("main", 30, "", "Yibelu", "", "99526/30089", "", "Summit", "Djibouti", "", "Garage", "", "", "", "", "", "200Day Garage", "", 4, 0, 0, 0, 0),
+        makeRow("tebabri", 31, "Habtamu Batayeh", "Yibelu", "Abatneh", "73767/22573", "green", "Asendabo", "Djibouti", "", "Djibouti", "", "", "", "", "", "6Day Djibouti", "", 6, 2, 0, 0, 0),
+        makeRow("tebabri", 32, "", "Borkena", "", "A25010/36421", "green", "Wolaita", "Djibouti", "", "Djibouti", "", "", "", "", "", "1Day Djibouti", "", 10, 1, 0, 2, 1),
+        makeRow("tebabri", 33, "", "Borkena", "", "A25064/36423", "red", "Djibouti", "Metema", "blue", "Koye Feche", 98.89, "", "", "", "", "Moving", "", 4, 0, 0, 0, 0),
+        makeRow("tebabri", 34, "", "Yibelu", "Gebeya", "73731/21810", "green", "SUMMIT", "Djibouti", "", "Djibouti", "", "", "", "", "", "12Day Djibouti", "", 7, 1, "", 0, 0),
+        makeRow("tebabri", 35, "", "Yibelu", "", "77448/23247", "", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "160Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("tebabri", 36, "Tewolde H /Mariam", "Yibelu", "", "73732/22574", "green", "Dejen", "Djibouti", "", "Djibouti", "", "", "", "", "", "6Day Djibouti", "", 1, 2, 0, 0, 0),
+        makeRow("longGarage", 1, "", "Borkena", "", "A25011/31058", "red", "Mesenkela", "Djibouti", "", "Garage", "", "", "", "", "", "617Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 2, "", "Borkena", "", "48160/31056", "red", "Mega", "Djibouti", "", "Garage", "", "", "", "", "", "", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 3, "", "Borkena", "", "48159/29288", "red", "Nifas Silk", "Djibouti", "", "Garage", "", "", "", "", "", "369Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 4, "", "Borkena", "", "69583/20483", "red", "Ascendabo", "Djibouti", "", "Garage", "", "", "", "", "", "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 5, "", "Borkena", "", "69586/20486", "red", "Summit", "Djibouti", "", "Garage", "", "", "", "", "", "357Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 6, "", "Borkena", "etekatel", "20029", "red", "Doyo Gena", "Djibouti", "", "Garage", "", "", "", "", "", "", "", "", "", "", "", ""),
+        makeRow("longGarage", 7, "", "Borkena", "etekatel", "20488", "red", "Summit", "Djibouti", "", "Garage", "", "", "", "", "", "", "", "", "", "", "", ""),
+        makeRow("longGarage", 8, "", "Yibelu", "", "46893/45628", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 9, "", "Yibelu", "", "46894/15625", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 10, "", "Yibelu", "", "46896/14493", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 11, "", "Yibelu", "", "48280/15725", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 12, "", "Yibelu", "", "48281/15726", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 13, "", "Yibelu", "", "48282/15727", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 14, "", "Yibelu", "", "48283/15728", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 15, "", "Yibelu", "", "48284/15729", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 16, "", "Yibelu", "", "50452/16828", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 17, "", "Yibelu", "", "73730/22577", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 18, "", "Yibelu", "", "73776/22575", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "159Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 19, "", "Yibelu", "", "75886/22855", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "147Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 20, "", "Yibelu", "", "84613/26714", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "147Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 21, "", "Yibelu", "", "84616/27068", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "147Day Garage", "", "", "", "", "", ""),
+        makeRow("longGarage", 22, "", "Yibelu", "", "99930/30088", "red", "Garage", "Djibouti", "", "Garage", "", "", "", "", "", "147Day Garage", "", 0, 0, 0, 0, 0)
+    ];
+
+    const FULL_JERR_ABAT_SAMPLE = [
+        makeRow("main", "", "Biyazen Zewdu", "Abat", "", "75858/22750", "yellow", "NifasSilk", "Djibouti", "", "Gelan", "", "", "", "", "", "8Day Gelan", "", 12, 4, 0, 0, 0),
+        makeRow("tebabri", 1, "", "Abat", "Yetemelese", "98901/30174", "", "Summit", "Djibouti", "", "Garage", "", "", "", "", "", "236Day Garage", "", 4, 1, 0, 0, 0),
+        makeRow("tebabri", 2, "", "Abat", "Yetemelese", "98903/30175", "", "Summit", "Djibouti", "", "Garage", "", "", "", "", "", "247Day Garage", "", 3, 0, 0, 0, 0),
+        makeRow("tebabri", 3, "", "Abat", "Yetemelese", "98706/30180", "", "Mizan", "Djibouti", "", "Garage", "", "", "", "", "", "263Day Garage", "", 3, 0, 0, 0, 0),
+        makeRow("tebabri", 4, "", "Abat", "Yetemelese", "98925/30179", "yellow", "Hawassa", "Djibouti", "", "Hoeleta", 9.31, "", "", "", "", "Moving", "", 4, 2, 0, 0, 0),
+        makeRow("tebabri", 5, "Mekonene Hadishe", "Abat", "", "95417/29024", "yellow", "Jinka", "Djibouti", "", "Kality", "", "", "", "", "", "14Day KALITY", "", 2, 0, 0, 0, 0),
+        makeRow("tebabri", 6, "", "Abat", "", "98918/30186", "yellow", "Jinka", "Djibouti", "", "jinka", "", "", "", "", "", "51Day jinka", "", 3, 0, 0, 0, 0),
+        makeRow("tebabri", 7, "", "Jerr", "Borkena", "72354/21387", "green", "Summit", "Djibouti", "", "Djibouti", "", "", "", "", "", "5Day Djibouti", "", 10, 2, 0, 0, 0),
+        makeRow("tebabri", 8, "", "Jerr", "", "72351/21393", "green", "Hawassa", "Djibouti", "", "Djibouti", "", "", "", "", "", "5Day Djibouti", "", 7, 0, 0, 0, 0),
+        makeRow("tebabri", 9, "", "Jerr", "Borkena", "73387/21749", "yellow", "Hawassa", "Djibouti", "", "Adaytu", "", "", "", "", "", "Moving", "", 6, 1, 0, 0, 0),
+        makeRow("tebabri", 10, "", "Jerr", "", "72366/21398", "red", "Djibouti", "Summit", "blue", "Adaytu", "", "", "", "", "", "Moving", "", 13, 1, 0, 0, 0),
+        makeRow("tebabri", 11, "", "Jerr", "", "73825/21957", "yellow", "Summit", "Djibouti", "", "Welenchiti", "", "", "", "", "", "Moving", "", 10, 0, 0, 0, 0),
+        makeRow("tebabri", 12, "", "Jerr", "", "72359/21384", "yellow", "Summit", "Djibouti", "", "Djibouti", "", "", "", "Mile", "", "5Day Djibouti", "", 8, 2, 0, 0, 0),
+        makeRow("tebabri", 13, "Ayalem", "Jerr", "", "74816/22444", "red", "Djibouti", "Jinka", "blue", "Keyafer", 39.87, "", "", "", "", "Moving", "", 11, 0, 0, 0, 0),
+        makeRow("tebabri", 14, "", "Jerr", "", "72307/21395", "yellow", "KOLFE", "Djibouti", "", "Nefas Silk Hana", "", "", "", "", "", "40DaHana", "", 6, 2, 0, 0, 0),
+        makeRow("tebabri", 15, "", "Jerr", "", "72355/21382", "yellow", "Miga", "Djibouti", "", "Nefas Silk Hana", "", "", "", "", "", "43Day Hana", "", 6, 3, 0, 0, 0),
+        makeRow("tebabri", 16, "", "Jerr", "Dynamic", "72356/21388", "yellow", "SUMMIT", "Djibouti", "", "Nefas Silk Hana", "", "", "", "", "", "74Day Hana", "", 5, 1, 0, 0, 0),
+        makeRow("tebabri", 17, "", "Jerr", "", "72360/21386", "yellow", "Hawasa", "Djibouti", "", "Nefas Silk Hana", "", "", "", "", "", "34Day Hana", "", 3, 0, 0, 0, 0),
+        makeRow("tebabri", 18, "", "Jerr", "Borkena", "72361/21390", "yellow", "Lemi Kura", "Djibouti", "", "Nefas Silk Hana", "", "", "", "", "", "74Day Hana", "", 4, 0, 0, 0, 0),
+        makeRow("tebabri", 19, "", "Jerr", "Dynamic", "72362/21391", "yellow", "Ascendabo", "Djibouti", "", "Nefas Silk Hana", "", "", "", "", "", "35Da Hana", "", 5, 2, 0, 0, 0),
+        makeRow("tebabri", 20, "", "Jerr", "", "73824/21956", "yellow", "illubabor bure", "Djibouti", "", "Nefas Silk", "", "", "", "", "", "37Da Nifas Silk", "", 1, 0, 0, 0, 0),
+        makeRow("tebabri", 21, "", "Abat", "Yetemelese", "98919/30185", "yellow", "Hawassa", "Djibouti", "", "Kality", "", "", "", "", "", "65Day Kality", "", 7, 1, 0, 0, 0),
+        makeRow("tebabri", 22, "", "Abat", "Bor/Yetemelese", "98921/30190", "yellow", "Aleta Land Coffee", "Djibouti", "", "Kality", "", "", "", "", "", "71Day Kality", "", 12, 1, 0, 0, 0),
+        makeRow("tebabri", 23, "Yewolsew Chane", "Jerr", "", "73386/21748", "yellow", "Hambala", "Djibouti", "", "Meki", "", "", "", "", "", "Moving", "", 6, 4, 0, 0, 0),
+        makeRow("tebabri", 24, "", "Jerr", "Borkena", "72324/21389", "yellow", "Hawassa", "Djibouti", "", "Debre Gelan", "", "", "", "", "", "53Day Debre Gelan", "", 3, 4, 0, 0, 0),
+        makeRow("tebabri", 25, "Mulugeta Tegared", "Jerr", "Abat", "72352/21383", "green", "BOLE", "Djibouti", "", "Djibouti", "", "", "", "", "", "2Day Djibouti", "", 8, 4, 0, 0, 0),
+        makeRow("tebabri", 26, "", "Jerr", "", "72358/21385", "yellow", "SUMMIT", "Djibouti", "", "Garage", "", "", "", "", "", "24Day Garage", "", 5, 1, 0, 0, 0),
+        makeRow("tebabri", 27, "", "Jerr", "Abat", "72320/21392", "yellow", "Boditi", "Djibouti", "", "Debre Gelan", "", "", "", "", "", "55Day Debre Gelan", "GPS የማይሰራ", 4, 2, 0, 0, 0),
+        makeRow("tebabri", 28, "", "Jerr", "", "72321/21397", "yellow", "BICHENA", "Djibouti", "", "Debre Gelan", "", "", "", "", "", "55Day Debre Gelan", "GPS የማይሰራ", 7, 1, 0, 0, 0),
+        makeRow("tebabri", 29, "", "Jerr", "", "72322/21398", "yellow", "Dire Dawa", "Djibouti", "", "Dire Dawa", "", "", "", "", "", "3Day Dire Dawa", "", 9, 0, 0, 1, 0),
+        makeRow("jerrSub", 1, "", "Jerr", "", "72319/21364", "yellow", "Dejen", "Djibouti", "", "Gelta", "", "", "", "", "", "Moving", "", 7, 3, 0, 0, 0),
+        makeRow("jerrSub", 2, "Wondimagegni Mesele", "Jerr", "", "74815/22445", "yellow", "Boditi", "Djibouti", "", "Nefas Silk", "", "", "", "", "", "56Day Nifas Silk", "", 7, 1, 0, 0, 0),
+        makeRow("longGarage", 1, "", "Jerr", "", "72248/21396", "red", "Garage", "Djibouti", "", "Garage", "", "", "Garage", "", "Garage", "203Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 2, "", "Jerr", "", "74817/22446", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "234Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 3, "", "Abat", "", "35563/03080", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "2205Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 4, "", "Abat", "", "35553/10773", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "2205Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 5, "", "Abat", "Daynamic", "81445/11893", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "1110Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 6, "", "Abat", "", "35558/09833", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "2205Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 7, "", "Abat", "Yetemelese", "87607/27087", "red", "Summit", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "2205Day Garage", "", "", "", "", 0, 0),
+        makeRow("longGarage", 8, "", "Abat", "", "75857/22749", "red", "Dejen", "Djibouti", "", "Garage", 0, "Garage", "", "Garage", "", "247Day Garage", "", 2, 1, 0, 0, 0)
+    ];
+
+    const FULL_GEBYA_SAMPLE = [
+        makeRow("main", 1, "", "Gebya", "", "43351/13210", "yellow", "Summit", "Djibouti", "", "Dire Dawa", 0, "Dire Dawa", 0, "Dire Dawa", 0, "21Day Dire Dawa", "", 0, 0, 0, 0, 0),
+        makeRow("main", 2, "", "Gebya", "", "43353/13208", "yellow", "Di Yuan ceramic", "Djibouti", "", "Afdem", 0, "Gota", 47.36, "Dire Dawa", 111.09, "Moving", "", 5, 2, 0, 0, 0),
+        makeRow("main", 3, "", "Gebya", "", "70626/21213", "", "Summit", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "140Day Garage", "", 5, 3, 0, 0, 0),
+        makeRow("main", 4, "Muluken Dagne", "Gebya", "Borkena", "70629/21216", "red", "Djibouti", "Mega", "blue", "Gedamaitu", 37.18, "Awash", 150.94, "Metehara", 186.05, "Moving", "", 13, 0, 0, 0, 1),
+        makeRow("main", 5, "Tadele K/yohanes", "Gebya", "", "70632/21219", "red", "Djibouti", "Dejen", "blue", "Duber", 79.12, "Ali doro", 147.26, "Filiklik", 209.01, "Moving", "", 7, 8, 0, 1, 1),
+        makeRow("main", 6, "Abdela Ibrahim", "Gebya", "", "70636/21223", "green", "Mekele", "Djibouti", "", "Djibouti", 0, "Djibouti", 0, "Djibouti", 0, "10Day Djibouti", "", 12, 2, 0, 1, 0),
+        makeRow("main", 7, "", "Gebya", "", "70638/21230", "", "Muger Cement", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "36Day Garage", "", 4, 1, 0, 0, 0),
+        makeRow("main", 8, "Melsew Atnafu", "Gebya", "Borkena", "70642/21229", "red", "Kolfe", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "11Day Garage", "", 11, 2, 0, 1, 0),
+        makeRow("longGarage", 1, "", "Gebya", "", "43352/13207", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 2, "", "Gebya", "", "43356/13204", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "Abatneh Garage", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 3, "", "Gebya", "", "43359/13205", "red", "Serdo", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 4, "", "Gebya", "", "43360/13212", "red", "Harar", "A/A", "", "Garage", 0, "Garage", 0, "Garage", 0, "969Day Garage", "Engine Check / Abatneh Garage", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 5, "", "Gebya", "", "70628/21215", "red", "Gelan", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "777Day Garage", "Abatneh Garage", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 6, "", "Gebya", "Yewedeke", "70639/21226", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 7, "", "Gebya", "", "43355/13210", "red", "Nifas Silk", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "611Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 8, "", "Gebya", "", "70630/21217", "red", "Teticha", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "412Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 9, "", "Gebya", "", "70635/22750", "red", "Ascendabo", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "363Day Garage", "", 0, 0, 0, 0, 0)
+    ];
+
+    const FULL_DYNAMIC_CHALBEX_SAMPLE = [
+        makeRow("main", 1, "Yilma Habtamu", "Dynamic", "", "25014/36413", "", "Gerba", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "16Day Garage", "", 14, 3, 0, 0, 0),
+        makeRow("main", 2, "Atinkut Gezahgn", "Dynamic", "", "25015/36418", "yellow", "Teticha", "Djibouti", "", "Mile", 97.53, "Logiya", 166.22, "Hayu", 248.02, "Moving", "", 13, 3, 0, 0, 1),
+        makeRow("main", 3, "Abebe Biyadgelegn", "Dynamic", "", "25016/36415", "green", "Doyo Gena", "Djibouti", "", "Djibouti", 0, "Djibouti", 0, "Djibouti", 0, "5Day Djibouti", "", 14, 2, 0, 0, 0),
+        makeRow("main", 4, "Girum Ayalew", "Dynamic", "", "66351/20042", "", "Ellubabur Bure", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "6Day Garage", "", 10, 0, 0, 1, 1),
+        makeRow("main", 5, "Dejene Yayeh", "Dynamic", "", "66352/20046", "yellow", "Muger Cement", "Djibouti", "", "Gewane", 138.16, "Adaytu", 249.87, "Logiya", 331.02, "Moving", "", 12, 0, 0, 0, 2),
+        makeRow("main", 6, "Hassen Fereja", "Dynamic", "", "66359/20041", "green", "Aleta Wendo", "Djibouti", "", "Djibouti", 0, "Djibouti", 0, "Djibouti", 0, "10Day Djibouti", "", 11, 0, 0, 1, 0),
+        makeRow("main", 7, "", "Dynamic", "", "66361/20033", "", "Aleta chuko", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "128Day Garage", "", 6, 3, 0, 1, 0),
+        makeRow("main", 8, "Melese Tesfahun", "Dynamic", "", "66364/20035", "", "Amanuel", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "10Day Garage", "", 17, 1, 0, 1, 1),
+        makeRow("main", 9, "Nakachew Mosu", "Dynamic", "Borkena", "66369/20028", "", "Asendabo", "Djibouti", "", "Goro", 60.16, "Sebeta", 170.93, "Garage", 200.22, "Moving", "", 11, 3, 0, 0, 0),
+        makeRow("main", 10, "Seid Sile", "Dynamic", "", "80191/20045", "", "Gindewoin", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "31Day Garage", "", 9, 2, 0, 1, 1),
+        makeRow("main", 11, "HaileMariam Getahun", "Dynamic", "", "80196/24296", "red", "Djibouti", "Tatek", "blue", "Djibouti", 0, "Djibouti", 0, "Djibouti", 0, "2Day Djibouti", "", 11, 0, 0, 2, 0),
+        makeRow("main", 12, "Habtamu Ahemed", "Dynamic", "", "80199/24299", "", "Dembecha", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "2Day Garage", "", 12, 2, 0, 0, 0),
+        makeRow("main", 13, "", "Dynamic", "", "92039/20034", "", "Lemikura", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "92Day Garage", "", 9, 0, 0, 1, 1),
+        makeRow("main", 14, "", "", "", "89924/28015", "", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("main", 15, "", "Chalbex", "", "79577/24232", "", "Lemikura", "Djibouti", "", "Belete Garage", 0, "Belete Garage", 0, "Belete Garage", 0, "204Day garage", "", 2, 2, 0, 0, 0),
+        makeRow("main", 16, "", "Chalbex", "", "84399/28004", "", "Summit", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "201Day Garage", "", 5, 0, 0, 0, 0),
+        makeRow("tebabri", 17, "", "Dynamic", "", "A25013/36416", "red", "Djibouti", "Amanuel", "blue", "Djibouti", 11.39, "Djibouti", 11.39, "Djibouti", 11.39, "Moving", "", 12, 1, 0, 1, 1),
+        makeRow("tebabri", 18, "", "Dynamic", "", "A25017/36417", "", "Metema", "Djibouti", "", "Sululata", 49.98, "Garage", 92.45, "Garage", 92.45, "Moving", "", 8, 0, 0, 0, 0),
+        makeRow("tebabri", 19, "", "Dynamic", "", "A25063/36414", "red", "Djibouti", "Bench Sheko", "blue", "Mile", 142.35, "Undafo", 243.4, "Melka Sedi", 391.98, "Moving", "", 10, 0, 0, 0, 0),
+        makeRow("tebabri", 20, "", "Dynamic", "", "80016/24291", "", "Metema", "Djibouti", "", "Garage", "", "Garage", "", "Garage", "", "14Day garage", "", 2, 0, 0, 0, 0),
+        makeRow("tebabri", 21, "Genene Alemu", "Chalbex", "", "89989/28019", "yellow", "Lemikura", "Djibouti", "", "Metehara", 88.24, "Metehara", 90.4, "Arba Reketi", "", "Moving", "", 7, 0, 0, 0, 1),
+        makeRow("tebabri", 22, "Amino Mohammed", "Chalbex", "", "89919/28013", "red", "Djibouti", "Hawassa", "blue", "Harbona", 24.57, "Adama", 86.44, "Ziway", 207.44, "Moving", "", 6, 2, 0, 0, 0),
+        makeRow("tebabri", 23, "Biniyam Dagnachew", "Chalbex", "", "88633/28006", "red", "Djibouti", "Lemikura", "blue", "Mile", "", "Gewane", "", "Awash", "", "Moving", "", 4, 0, 0, 0, 0),
+        makeRow("tebabri", 24, "", "Chalbex", "", "88635/28008", "green", "Lemikura", "Djibouti", "", "Djibouti", "", "Djibouti", "", "Djibouti", "", "1day Djibouti", "", 8, 1, 0, 0, 0),
+        makeRow("tebabri", 25, "", "Dynamic", "", "66358/20040", "", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("tebabri", 26, "", "Dynamic", "", "66365/20038", "", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("tebabri", 27, "", "Chalbex", "", "89920/28014", "", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "160Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("tebabri", 28, "", "Dynamic", "", "66370/20030", "", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "", "", 0, 0, 0, 0, 0),
+        makeRow("tebabri", 29, "", "Chalbex", "", "84392/28002", "", "Teticha", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 6, 1, 0, 0, 0),
+        makeRow("tebabri", 30, "", "Chalbex", "", "84398/28003", "yellow", "Molale", "Djibouti", "", "Kemise", "", "Kemise", "", "Bati", "", "Moving", "", 2, 0, 0, 0, 0),
+        makeRow("tebabri", 31, "", "Chalbex", "", "88617/28005", "yellow", "Kolfe", "Djibouti", "", "Hana", 0, "Hana", 0, "Hana", 0, "72Day Hana", "", 4, 0, 0, 0, 0),
+        makeRow("tebabri", 32, "", "Chalbex", "", "83400/27440", "yellow", "Garage", "Djibouti", "", "Hana", 0, "Hana", 0, "Hana", 0, "73Day Hana", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 33, "", "Dynamic", "", "66353/20043", "red", "A/A", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "1144Day", "Engine check /", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 34, "", "Dynamic", "", "66354/20044", "red", "Awash", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "1371Day", "Engine check/", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 35, "", "Dynamic", "", "66356/20039", "red", "A/A", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "1398Day", "Calibration", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 36, "", "Dynamic", "", "66360/20037", "red", "Lemi Kura", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "342Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 37, "", "Dynamic", "", "66362/20036", "red", "Ascendabo", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "279Day garage", "", 2, 2, 0, 0, 0),
+        makeRow("longGarage", 38, "", "Dynamic", "", "66368/20031", "red", "Nifas Silk", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "475Day", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 39, "", "Dynamic", "", "80193/24295", "red", "Teticha", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "349Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 40, "", "Dynamic", "", "80200/24300", "red", "Doyo Gena", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "414Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 41, "", "Dynamic", "Yetemelese", "80192/24294", "red", "Enemay", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "277Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 42, "", "Chalbex", "", "79578/24236", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 43, "", "Chalbex", "", "79579/24234", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 44, "", "Chalbex", "", "79580/24235", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 45, "", "Chalbex", "", "79581/24233", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 46, "", "Chalbex", "", "89918//28012", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 47, "", "Chalbex", "", "89985/28016", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 48, "", "Chalbex", "", "89987/28018", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "161Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 49, "", "Dynamic", "", "66357/20032", "red", "Doyo Gena", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "292Day Garage", "", 2, 0, 0, 0, 0),
+        makeRow("longGarage", 50, "", "Dynamic", "", "66367/20027", "red", "Ascendabo", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "334Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 51, "", "Chalbex", "", "84391/28001", "red", "bole", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "225Day garage", "", 1, 2, 0, 0, 0),
+        makeRow("longGarage", 52, "", "Chalbex", "", "88634/28007", "red", "Lemikura", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "226Day garage", "", 5, 0, 0, 0, 0),
+        makeRow("longGarage", 53, "", "Chalbex", "", "89917/28011", "red", "Garage", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "236Day Garage", "", 0, 0, 0, 0, 0),
+        makeRow("longGarage", 54, "", "Chalbex", "", "89986/28017", "red", "Kolfe", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "201Day Garage", "", 2, 0, 0, 0, 1),
+        makeRow("longGarage", 55, "Mesfin Gebrie", "Chalbex", "Dynamic", "89990/30007", "red", "Teticha", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "203Day garage", "", 6, 0, 0, 0, 0),
+        makeRow("longGarage", 56, "Tebekawa Bayih", "Chalbex", "Dynamic", "89916/28009", "red", "Bole", "Djibouti", "", "Belete Garage", 0, "Belete Garage", 0, "Belete Garage", 0, "211Day Garage", "", 5, 1, 0, 0, 0),
+        makeRow("longGarage", 57, "", "Dynamic", "", "66355/24293", "red", "Combolcha Depot", "Djibouti", "", "Garage", 0, "Garage", 0, "Garage", 0, "244Day Garage", "", 4, 0, 0, 1, 0)
+    ];
+
+    let activeTab = "borkena";
+    let reportState = {
+        date: getComputerTodayDate(),
+        borkena: FULL_BORKENA_SAMPLE.map(r => Object.assign({}, r)),
+        jerr: FULL_JERR_ABAT_SAMPLE.map(r => Object.assign({}, r)),
+        gebya: FULL_GEBYA_SAMPLE.map(r => Object.assign({}, r)),
+        dynamic: FULL_DYNAMIC_CHALBEX_SAMPLE.map(r => Object.assign({}, r))
+    };
+    let cityLookupTimer = null;
+    let cityLookupSeq = 0;
+
+    let formatPainterState = {
+        active: false,
+        copiedType: null,
+        copiedColor: null
+    };
+
+    function getLongGarageStyle() {
+        try {
+            const val = localStorage.getItem(LONG_GARAGE_STYLE_KEY);
+            if (val === "full_red" || val === "red_white" || val === "full_white") return val;
+        } catch (e) {}
+        return "full_red";
+    }
+
+    function setLongGarageStyle(mode) {
+        try { localStorage.setItem(LONG_GARAGE_STYLE_KEY, mode); } catch (e) {}
+        updateLongGarageStyleButton();
+    }
+
+    function updateLongGarageStyleButton() {
+        const btn = document.getElementById("btnLongGarageStyle");
+        if (!btn) return;
+        const mode = getLongGarageStyle();
+        const labels = {
+            full_red: "🎨 Long Garage: Full Red",
+            red_white: "🎨 Long Garage: Red + White",
+            full_white: "🎨 Long Garage: Full White"
+        };
+        btn.textContent = labels[mode] || labels.full_red;
+    }
+
+    function cycleLongGarageStyle() {
+        const order = ["full_red", "red_white", "full_white"];
+        const cur = getLongGarageStyle();
+        const next = order[(order.indexOf(cur) + 1) % order.length];
+        setLongGarageStyle(next);
+        renderAllViews();
+    }
+
+    function colorDisplayName(c) {
+        const map = { yellow: "ቢጫ (Yellow)", red: "ቀይ (Red)", green: "አረንጓዴ (Green)", white: "ነጭ (White)", blue: "ሰማያዊ (Blue)", "": "ቀለም የሌለው (None)" };
+        return map[c || ""] || c;
+    }
+
+    function updateFormatPainterUI() {
+        const btn = document.getElementById("btnFormatPainter");
+        const banner = document.getElementById("formatPainterBanner");
+        const text = document.getElementById("formatPainterText");
+        const wrapper = document.getElementById("mainTableWrapper");
+
+        if (btn) btn.classList.toggle("active", formatPainterState.active);
+        if (wrapper) wrapper.classList.toggle("painter-mode-active", formatPainterState.active);
+
+        if (!banner || !text) return;
+        if (!formatPainterState.active) {
+            banner.style.display = "none";
+            return;
+        }
+        banner.style.display = "flex";
+        if (formatPainterState.copiedColor === null) {
+            text.textContent = "🖌️ Format Painter ነቅቷል: መጀመሪያ ቀለሙን መቅዳት የሚፈልጉትን Plate-No ወይም To ሳጥን ላይ ክሊክ ያድርጉ።";
+        } else {
+            text.textContent = `🖌️ የተቀዳ ቀለም: [${colorDisplayName(formatPainterState.copiedColor)}] — አሁን መቀባት የሚፈልጉትን Plate-No ወይም To ሳጥን ላይ ክሊክ ያድርጉ (ለማቆም 'ዝጋ' ይጫኑ)።`;
+        }
+    }
+
+    function toggleFormatPainter() {
+        if (formatPainterState.active) {
+            disableFormatPainter();
+        } else {
+            formatPainterState.active = true;
+            formatPainterState.copiedType = null;
+            formatPainterState.copiedColor = null;
+            updateFormatPainterUI();
+        }
+    }
+
+    function disableFormatPainter() {
+        formatPainterState.active = false;
+        formatPainterState.copiedType = null;
+        formatPainterState.copiedColor = null;
+        updateFormatPainterUI();
+    }
+
+    function handleCellPainterClick(idx, colType) {
+        if (!formatPainterState.active) return;
+        const list = reportState[activeTab] || [];
+        const truck = list[idx];
+        if (!truck) return;
+
+        if (formatPainterState.copiedColor === null) {
+            if (colType === "plate") {
+                formatPainterState.copiedType = "plate";
+                formatPainterState.copiedColor = getEffectivePlateColor(truck);
+            } else if (colType === "to") {
+                formatPainterState.copiedType = "to";
+                formatPainterState.copiedColor = truck.toColor || "";
+            }
+            updateFormatPainterUI();
+        } else {
+            if (colType === "plate") {
+                truck.plateColor = formatPainterState.copiedColor;
+            } else if (colType === "to") {
+                truck.toColor = formatPainterState.copiedColor;
+            }
+            saveAllState();
+            renderFleetTable();
+            renderSummaryTable();
+        }
+    }
+
+    function escAttr(v) { return String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+    function isFilledValue(val) {
+        if (val === "" || val === null || val === undefined) return false;
+        const s = String(val).trim();
+        return s !== "" && !isBlockedPlaceName(s);
+    }
+    function isDestinationCityEntry(toVal) {
+        const c = String(toVal ?? "").trim();
+        if (!isFilledValue(c)) return false;
+        const low = c.toLowerCase();
+        return low !== "djibouti" && low !== "garage" && !low.endsWith(" garage");
+    }
+    function normPlaceKey(val) {
+        const clean = sanitizeCityName(val);
+        return clean.toLowerCase().replace(/\s+/g, " ");
+    }
+    function isGaragePlaceKey(k) { return k === "garage" || k.endsWith(" garage") || k.startsWith("garage "); }
+
+    function isEmptyKm(val) {
+        return val === "" || val === null || val === undefined;
+    }
+
+    function toNumericKm(val) {
+        if (val === "" || val === null || val === undefined) return null;
+        const cleaned = String(val).replace(/,/g, "").replace(/[^0-9.-]/g, "").trim();
+        if (!cleaned) return null;
+        const num = parseFloat(cleaned);
+        return Number.isNaN(num) ? null : num;
+    }
+
+    function updateHaltedByKmAndCity(truck, kmVal, cityVal) {
+        if (!truck || typeof truck !== "object") return;
+        const numKm = toNumericKm(kmVal);
+        const placeName = sanitizeCityName(cityVal || getLatestGpsValue(truck));
+        const prevHalted = String(truck.halted || "").trim();
+
+        if (numKm !== null && numKm > 10) {
+            truck.halted = "Moving";
+        } else if (numKm !== null && numKm === 0 && /^moving$/i.test(prevHalted)) {
+            truck.halted = placeName ? `1day ${placeName}` : "1day";
+        }
+    }
+
+    function propagateChronologicalFill(truck, sourceSlot) {
+        if (!truck || typeof truck !== "object") return;
+        truck.gpsMorning = sanitizeCityName(truck.gpsMorning);
+        truck.gpsLunch = sanitizeCityName(truck.gpsLunch);
+        truck.gpsAftern = sanitizeCityName(truck.gpsAftern);
+
+        if (sourceSlot === "morning") {
+            const mPlace = sanitizeCityName(truck.gpsMorning);
+            const mKm = truck.kmMorning;
+            if (mPlace && !isFilledValue(truck.gpsLunch)) truck.gpsLunch = mPlace;
+            if (!isEmptyKm(mKm) && isEmptyKm(truck.kmLunch)) truck.kmLunch = mKm;
+
+            const lPlace = sanitizeCityName(truck.gpsLunch);
+            const lKm = truck.kmLunch;
+            if (lPlace && !isFilledValue(truck.gpsAftern)) truck.gpsAftern = lPlace;
+            if (!isEmptyKm(lKm) && isEmptyKm(truck.kmAftern)) truck.kmAftern = lKm;
+        } else if (sourceSlot === "lunch") {
+            const lPlace = sanitizeCityName(truck.gpsLunch);
+            const lKm = truck.kmLunch;
+            if (lPlace && !isFilledValue(truck.gpsAftern)) truck.gpsAftern = lPlace;
+            if (!isEmptyKm(lKm) && isEmptyKm(truck.kmAftern)) truck.kmAftern = lKm;
+        } else if (sourceSlot === "afternoon") {
+            const aPlace = sanitizeCityName(truck.gpsAftern);
+            const aKm = truck.kmAftern;
+            if (aPlace && !isFilledValue(truck.gpsMorning)) truck.gpsMorning = aPlace;
+            if (!isEmptyKm(aKm) && isEmptyKm(truck.kmMorning)) truck.kmMorning = aKm;
+        }
+    }
+
+    function fillMissingSlotsForTruck(truck) {
+        if (!truck || typeof truck !== "object") return;
+        truck.gpsMorning = sanitizeCityName(truck.gpsMorning);
+        truck.gpsLunch = sanitizeCityName(truck.gpsLunch);
+        truck.gpsAftern = sanitizeCityName(truck.gpsAftern);
+
+        if (!isFilledValue(truck.gpsMorning) || isEmptyKm(truck.kmMorning)) {
+            const srcPlace = isFilledValue(truck.gpsAftern) ? truck.gpsAftern : (isFilledValue(truck.gpsLunch) ? truck.gpsLunch : "");
+            const srcKm = !isEmptyKm(truck.kmAftern) ? truck.kmAftern : (!isEmptyKm(truck.kmLunch) ? truck.kmLunch : "");
+            if (srcPlace && !isFilledValue(truck.gpsMorning)) truck.gpsMorning = srcPlace;
+            if (!isEmptyKm(srcKm) && isEmptyKm(truck.kmMorning)) truck.kmMorning = srcKm;
+        }
+
+        if ((!isFilledValue(truck.gpsLunch) || isEmptyKm(truck.kmLunch)) && (isFilledValue(truck.gpsMorning) || !isEmptyKm(truck.kmMorning))) {
+            if (isFilledValue(truck.gpsMorning) && !isFilledValue(truck.gpsLunch)) truck.gpsLunch = truck.gpsMorning;
+            if (!isEmptyKm(truck.kmMorning) && isEmptyKm(truck.kmLunch)) truck.kmLunch = truck.kmMorning;
+        }
+
+        if ((!isFilledValue(truck.gpsAftern) || isEmptyKm(truck.kmAftern)) && (isFilledValue(truck.gpsLunch) || !isEmptyKm(truck.kmLunch))) {
+            if (isFilledValue(truck.gpsLunch) && !isFilledValue(truck.gpsAftern)) truck.gpsAftern = truck.gpsLunch;
+            if (!isEmptyKm(truck.kmLunch) && isEmptyKm(truck.kmAftern)) truck.kmAftern = truck.kmLunch;
+        }
+    }
+
+    function pullForwardFromMorning() {
+        const list = reportState[activeTab] || [];
+        let copied = 0;
+        list.forEach(truck => {
+            fillMissingSlotsForTruck(truck);
+            applyToDjiboutiGpsRules(truck);
+            copied++;
+        });
+        saveAllState();
+        renderAllViews();
+        alert(`ባዶ slot-ዎች በትክክል ተሞልተዋል (${copied} መኪኖች ተፈትሸዋል)።`);
+    }
+
+    function backfillEmptySlotsInList(list) {
+        if (Array.isArray(list)) list.forEach(t => fillMissingSlotsForTruck(t));
+    }
+
+    function getLatestGpsValue(truck) {
+        if (!truck || typeof truck !== "object") return "";
+        if (isFilledValue(truck.gpsAftern)) return String(truck.gpsAftern).trim();
+        if (isFilledValue(truck.gpsLunch)) return String(truck.gpsLunch).trim();
+        if (isFilledValue(truck.gpsMorning)) return String(truck.gpsMorning).trim();
+        return "";
+    }
+
+    function isPlateRed(truck) {
+        return !!(truck && truck.plateColor === "red");
+    }
+
+    function checkRedReturnDestinationReached(truck) {
+        if (!truck || typeof truck !== "object") return false;
+        if (truck.plateColor !== "red") return false;
+        const fromKey = normPlaceKey(truck.from);
+        const toVal = String(truck.to ?? "").trim();
+        const toKey = normPlaceKey(toVal);
+        const latestVal = getLatestGpsValue(truck);
+        const latestKey = normPlaceKey(latestVal);
+
+        if (fromKey === "djibouti" && toKey && latestKey && toKey === latestKey) {
+            const oldFrom = String(truck.from ?? "").trim();
+            const oldTo = toVal;
+            truck.from = oldTo;
+            truck.to = oldFrom;
+            truck.toColor = "";
+            truck.plateColor = "yellow";
+            return true;
+        }
+        return false;
+    }
+
+    function applyLongGarageRule(truck) {
+        if (!truck || (truck.section || "main") !== "longGarage") return false;
+        const mode = getLongGarageStyle();
+        if (mode === "full_red" || mode === "red_white") {
+            truck.plateColor = "red";
+        } else if (mode === "full_white") {
+            truck.plateColor = "white";
+        }
+        return true;
+    }
+
+    function applyRule4ToNonDjibouti(truck) {
+        if (!truck || typeof truck !== "object") return false;
+        const toVal = String(truck.to ?? "").trim();
+        if (isDestinationCityEntry(toVal)) {
+            truck.from = "Djibouti";
+            truck.plateColor = "red";
+            truck.toColor = "blue";
+            return true;
+        }
+        return false;
+    }
+
+    function applyToDjiboutiGpsRules(truck) {
+        if (!truck || typeof truck !== "object") return;
+
+        if ((truck.section || "main") === "longGarage") {
+            applyLongGarageRule(truck);
+            return;
+        }
+
+        if (checkRedReturnDestinationReached(truck)) return;
+        if (applyRule4ToNonDjibouti(truck)) return;
+
+        if (isPlateRed(truck)) {
+            const latestKey = normPlaceKey(getLatestGpsValue(truck));
+            if (isGaragePlaceKey(latestKey) || latestKey === "djibouti") return;
+        }
+
+        const toIsDjibouti = normPlaceKey(truck.to) === "djibouti";
+        const latestKey = normPlaceKey(getLatestGpsValue(truck));
+        if (!toIsDjibouti || !latestKey) return;
+
+        if (isGaragePlaceKey(latestKey)) {
+            truck.plateColor = "white";
+        } else if (latestKey === "djibouti") {
+            truck.plateColor = "green";
+        } else {
+            truck.plateColor = "yellow";
+        }
+    }
+
+    function getEffectivePlateColor(r) {
+        if ((r.section || "main") === "longGarage") {
+            const mode = getLongGarageStyle();
+            if (mode === "full_red" || mode === "red_white") return "red";
+            if (mode === "full_white") return "white";
+        }
+        return r.plateColor || "";
+    }
+
+    function isInsideEthiopiaOrDjibouti(lat, lon) { return !Number.isNaN(lat) && !Number.isNaN(lon) && lat >= 3.0 && lat <= 15.5 && lon >= 32.5 && lon <= 48.5; }
+    function isValidCityName(name) {
+        const c = String(name || "").trim();
+        if (c.length < 2 || /^[a-z]\d+[a-z]*$/i.test(c)) return false;
+        return !isBlockedPlaceName(c);
+    }
+
+    function normalizeCityEntry(entry) {
+        if (!entry) return null;
+        const name = sanitizeCityName(entry.name), lat = parseFloat(entry.lat), lon = parseFloat(entry.lon);
+        return (!isValidCityName(name) || !isInsideEthiopiaOrDjibouti(lat, lon)) ? null : { name, lat, lon };
+    }
+
+    function cityKey(item) {
+        return `${String(item.name || "").trim().toLowerCase()}|${parseFloat(item.lat)}|${parseFloat(item.lon)}`;
+    }
+
+    function mergeCityLists(primaryList, secondaryList) {
+        const seen = new Set(), merged = [];
+        [...(primaryList || []), ...(secondaryList || [])].forEach(raw => {
+            const item = normalizeCityEntry(raw);
+            if (!item) return;
+            const key = cityKey(item);
+            if (!seen.has(key)) { seen.add(key); merged.push(item); }
+        });
+        return merged;
+    }
+
+    function getDeletedBuiltinKeys() {
+        try {
+            const arr = JSON.parse(localStorage.getItem(DELETED_BUILTIN_CITIES_KEY) || "[]");
+            return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    function saveDeletedBuiltinKeys(keySet) {
+        try { localStorage.setItem(DELETED_BUILTIN_CITIES_KEY, JSON.stringify([...keySet])); } catch (e) {}
+    }
+
+    function persistProtectedCustomCities(list) {
+        const cleanList = mergeCityLists(list, []);
+        try {
+            localStorage.setItem(GPS_PLACES_KEY, JSON.stringify(cleanList));
+            localStorage.setItem(PROTECTED_CUSTOM_CITIES_KEY, JSON.stringify(cleanList));
+        } catch (e) {}
+        return cleanList;
+    }
+
+    function getCustomGpsPlaces() {
+        try {
+            return mergeCityLists(
+                JSON.parse(localStorage.getItem(GPS_PLACES_KEY) || "[]"),
+                JSON.parse(localStorage.getItem(PROTECTED_CUSTOM_CITIES_KEY) || "[]")
+            );
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function getAllGpsPlaces() {
+        const deletedSet = getDeletedBuiltinKeys();
+        const custom = getCustomGpsPlaces();
+        const activeBuiltins = ETHIOPIA_ALL_CITIES.filter(c => !deletedSet.has(cityKey(c)));
+        return mergeCityLists(custom, activeBuiltins);
+    }
+
+    function editGpsPlace(key) {
+        const found = getAllGpsPlaces().find(p => cityKey(p) === key);
+        if (!found) return;
+        document.getElementById('gpsCityName').value = found.name;
+        document.getElementById('gpsCityLat').value = found.lat;
+        document.getElementById('gpsCityLon').value = found.lon;
+        setCityHint(`"${found.name}" ኮርዲኔት አስተካክለው "💾 አስቀምጥ / አስተካክል" ይጫኑ።`, "info");
+        document.getElementById('gpsCityName').focus();
+    }
+
+    function deleteAnyGpsPlace(key) {
+        const target = getAllGpsPlaces().find(p => cityKey(p) === key);
+        if (!target) return;
+        if (!confirm(`"${target.name}" (${target.lat}, ${target.lon}) ከዝርዝሩ ማጥፋት ይፈልጋሉ?`)) return;
+
+        persistProtectedCustomCities(getCustomGpsPlaces().filter(c => cityKey(c) !== key));
+        const deletedSet = getDeletedBuiltinKeys();
+        deletedSet.add(key);
+        saveDeletedBuiltinKeys(deletedSet);
+
+        populateCityDatalist();
+        renderGpsPlacesTable();
+    }
+
+    function restoreDeletedBuiltinCities() {
+        if (!confirm("ቀደም ብለው ያጠፏቸውን ነባር ከተሞች ወደ ዝርዝሩ መመለስ ይፈልጋሉ?")) return;
+        saveDeletedBuiltinKeys(new Set());
+        populateCityDatalist();
+        renderGpsPlacesTable();
+    }
+
+    function loadState() {
+        const systemToday = getComputerTodayDate();
+        try {
+            Object.keys(localStorage).forEach(k => {
+                if (k.startsWith("arvento_full_daily_report_final_") && k !== STATE_KEY) {
+                    localStorage.removeItem(k);
+                }
+            });
+            const raw = localStorage.getItem(STATE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.borkena) && Array.isArray(parsed.jerr) && parsed.borkena.length >= 40) {
+                    reportState = parsed;
+                }
+            }
+        } catch (e) {}
+
+        if (!Array.isArray(reportState.borkena) || reportState.borkena.length === 0) reportState.borkena = FULL_BORKENA_SAMPLE.map(r => Object.assign({}, r));
+        if (!Array.isArray(reportState.jerr) || reportState.jerr.length === 0) reportState.jerr = FULL_JERR_ABAT_SAMPLE.map(r => Object.assign({}, r));
+        if (!Array.isArray(reportState.gebya) || reportState.gebya.length === 0) reportState.gebya = FULL_GEBYA_SAMPLE.map(r => Object.assign({}, r));
+        if (!Array.isArray(reportState.dynamic) || reportState.dynamic.length === 0) reportState.dynamic = FULL_DYNAMIC_CHALBEX_SAMPLE.map(r => Object.assign({}, r));
+
+        [reportState.borkena, reportState.jerr, reportState.gebya, reportState.dynamic].forEach(list => {
+            backfillEmptySlotsInList(list);
+            list.forEach(t => applyToDjiboutiGpsRules(t));
+        });
+
+        reportState.date = systemToday;
+        document.getElementById('reportDateInput').value = systemToday;
+        document.getElementById('arventoTargetDate').value = systemToday;
+        updateLongGarageStyleButton();
+        saveAllState();
+    }
+
+    function saveAllState() {
+        reportState.date = document.getElementById('reportDateInput').value.trim() || getComputerTodayDate();
+        try { localStorage.setItem(STATE_KEY, JSON.stringify(reportState)); } catch (e) {}
+    }
+
+    function openBulkColumnModal() {
+        document.getElementById('bulkTabSelect').value = activeTab;
+        document.getElementById('bulkStartRow').value = 1;
+        loadBulkColumnValues();
+        document.getElementById('bulkColumnModal').style.display = 'flex';
+    }
+
+    function loadBulkColumnValues() {
+        const tabKey = document.getElementById('bulkTabSelect').value;
+        const fieldKey = document.getElementById('bulkFieldSelect').value;
+        const startRow = Math.max(1, parseInt(document.getElementById('bulkStartRow').value, 10) || 1);
+        const list = (reportState[tabKey] || []).slice(startRow - 1);
+        document.getElementById('bulkValuesTextarea').value = list.map(r => String(r[fieldKey] ?? "")).join("\n");
+    }
+
+    function clearBulkTextarea() {
+        document.getElementById('bulkValuesTextarea').value = "";
+    }
+
+    function applyBulkColumnValues() {
+        const tabKey = document.getElementById('bulkTabSelect').value;
+        const fieldKey = document.getElementById('bulkFieldSelect').value;
+        const startRow = Math.max(1, parseInt(document.getElementById('bulkStartRow').value, 10) || 1);
+        const lines = document.getElementById('bulkValuesTextarea').value.split(/\r?\n/);
+        const list = reportState[tabKey] || [];
+        let updatedCount = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            const targetIdx = (startRow - 1) + i;
+            if (targetIdx >= list.length) break;
+            const rawLine = lines[i];
+            list[targetIdx][fieldKey] = ["gpsMorning", "gpsLunch", "gpsAftern"].includes(fieldKey) ? sanitizeCityName(rawLine) : rawLine;
+            if (["to", "from", "gpsMorning", "gpsLunch", "gpsAftern"].includes(fieldKey)) {
+                applyToDjiboutiGpsRules(list[targetIdx]);
+            }
+            updatedCount++;
+        }
+
+        saveAllState();
+        if (activeTab !== tabKey) switchSheetTab(tabKey);
+        else renderAllViews();
+        document.getElementById('bulkColumnModal').style.display = 'none';
+        alert(`${updatedCount} ረድፎች በ "${fieldKey}" ኮለምን ላይ ተስተካክለዋል!`);
+    }
+
+    function clearSlotGps(slot) {
+        const tabLabel = activeTab === "borkena" ? "Borkena and yibelu" : (activeTab === "jerr" ? "JERR and Abat" : (activeTab === "gebya" ? "Gebya" : "Dynamic and chalbex"));
+        const slotLabel = slot === "morning" ? "Morning" : (slot === "lunch" ? "Lunch" : "Afternoon");
+        if (!confirm(`በ "${tabLabel}" ላይ የ "${slotLabel}" ማጽዳት ይፈልጋሉ?`)) return;
+        (reportState[activeTab] || []).forEach(truck => {
+            if (slot === "morning") { truck.gpsMorning = ""; truck.kmMorning = ""; truck._clearedMorning = true; }
+            else if (slot === "lunch") { truck.gpsLunch = ""; truck.kmLunch = ""; truck._clearedLunch = true; }
+            else if (slot === "afternoon") { truck.gpsAftern = ""; truck.kmAftern = ""; truck._clearedAftern = true; }
+            applyToDjiboutiGpsRules(truck);
+        });
+        saveAllState();
+        renderAllViews();
+    }
+
+    function incrementDaysHalted() {
+        (reportState[activeTab] || []).forEach(truck => {
+            const raw = String(truck.halted || "").trim();
+            if (!raw || /moving/i.test(raw)) return;
+            const match = raw.match(/^(\d+)(\s*days?\s*.*)$/i);
+            if (match) truck.halted = `${parseInt(match[1], 10) + 1}${match[2]}`;
+            else if (/^\d+$/.test(raw)) truck.halted = String(parseInt(raw, 10) + 1);
+        });
+        saveAllState();
+        renderAllViews();
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = d => (d * Math.PI) / 180, R = 6371;
+        const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+        return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function resolveCityFromCoords(lat, lon) {
+        if (Number.isNaN(lat) || Number.isNaN(lon)) return "";
+        if (!isInsideEthiopiaOrDjibouti(lat, lon)) return "";
+        if ((lat >= 11.102 && lon >= 42.15) || (Math.abs(lat - 11.75) < 0.12 && Math.abs(lon - 41.8333) < 0.12)) return "Djibouti";
+
+        const places = getAllGpsPlaces().filter(p => !isBlockedPlaceName(p.name));
+        if (!Array.isArray(places) || places.length === 0) return "";
+
+        const scored = places
+            .map(p => {
+                const pLat = parseFloat(p.lat);
+                const pLon = parseFloat(p.lon);
+                if (Number.isNaN(pLat) || Number.isNaN(pLon)) return null;
+                const distKm = haversineKm(lat, lon, pLat, pLon);
+                const dLonKm = (lon - pLon) * 111.0 * Math.cos((lat * Math.PI) / 180);
+                return { name: p.name, lat: pLat, lon: pLon, distKm, dLonKm };
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.distKm - b.distKm);
+
+        if (scored.length === 0) return "";
+
+        const nearest = scored[0];
+        const leftNeighbor = scored.find(c => c.dLonKm > 0.5 && c.distKm <= nearest.distKm * 1.45 && c.distKm <= 85);
+        const rightNeighbor = scored.find(c => c.dLonKm < -0.5 && c.distKm <= nearest.distKm * 1.45 && c.distKm <= 85);
+
+        if (leftNeighbor && rightNeighbor) {
+            return sanitizeCityName(leftNeighbor.distKm <= rightNeighbor.distKm ? leftNeighbor.name : rightNeighbor.name);
+        }
+
+        return sanitizeCityName(nearest.name);
+    }
+
+    function matchKnownCityInText(text) {
+        const raw = String(text || "").trim();
+        if (!raw) return "";
+        if (/(djibouti|ali sabieh|guelile|damerjog|doraleh|holhol|arta|dikhil|galafi)/i.test(raw)) return "Djibouti";
+        const places = getAllGpsPlaces()
+            .filter(p => !isBlockedPlaceName(p.name))
+            .slice()
+            .sort((a, b) => b.name.length - a.name.length);
+        const found = places.find(p => new RegExp(`(^|[^a-zA-Z0-9])${p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-zA-Z0-9])`, "i").test(raw));
+        if (found) return sanitizeCityName(found.name);
+        if (/gebre\s*guracha|gerba\s*guracha/i.test(raw)) return "Gerba Guracha";
+        if (/addis\s*ababa/i.test(raw)) return "Kality";
+        if (/methara|metehara/i.test(raw)) return "Metehara";
+        if (/gelan/i.test(raw)) return "Gelan";
+        if (/dire\s*dawa/i.test(raw)) return "Dire Dawa";
+        if (/jinka/i.test(raw)) return "Jinka";
+        if (/arba\s*minch/i.test(raw)) return "Arba Minch";
+        if (/mojo/i.test(raw)) return "Mojo";
+        if (/bishoftu/i.test(raw)) return "Bishoftu";
+        if (/chagni/i.test(raw)) return "Chagni";
+        if (/burayu/i.test(raw)) return "Burayu";
+        if (/negelle/i.test(raw)) return "Arsi Negele";
+        return "";
+    }
+
+    function extractLocationTextFromRow(row) {
+        if (!row || typeof row !== "object") return "";
+        const priorityPhrases = [
+            "end location", "start location", "address", "location name", "location",
+            "place", "city", "town", "nearest", "geofence", "zone", "landmark",
+            "position", "current location", "last location", "gps location",
+            "desc", "description", "remark"
+        ];
+        const parts = [];
+        const seen = new Set();
+        for (const phrase of priorityPhrases) {
+            for (const k of Object.keys(row)) {
+                const kl = k.toLowerCase();
+                if (kl.includes("speed") || kl.includes("date") || kl.includes("time") || kl.includes("lat") || kl.includes("lon") || kl.includes("lng") || kl.includes("km") || kl.includes("distance") || kl.includes("trip") || kl.includes("duration")) continue;
+                if (kl.includes(phrase)) {
+                    const val = String(row[k] ?? "").trim();
+                    if (val && !seen.has(val) && !/^(na|n\/a|n\/r|null|undefined|invalid\s*coordinates|-|\d+(\.\d+)?)$/i.test(val)) {
+                        seen.add(val);
+                        parts.push(val);
+                    }
+                }
+            }
+        }
+        return parts.join(" | ");
+    }
+
+    function extractSmartPlaceName(rawText) {
+        const raw = String(rawText || "").trim();
+        if (!raw) return "";
+        const segments = raw.split(/\s*\|\s*/);
+        for (const seg of segments) {
+            const knownMatch = matchKnownCityInText(seg);
+            if (knownMatch) return sanitizeCityName(knownMatch);
+        }
+        return "";
+    }
+
+    function normalizePlate(p) {
+        let s = String(p || "").toUpperCase().trim();
+        s = s.replace(/\bET\b/g, "");
+        s = s.replace(/^(?:3|1|2|4|5)[-\s]+/g, "");
+        return s.replace(/[^A-Z0-9]/g, "");
+    }
+
+    function platesMatch(sheetPlate, trackerPlate) {
+        const sheetRaw = String(sheetPlate || "").toUpperCase().trim();
+        const trackerRaw = String(trackerPlate || "").toUpperCase().trim();
+        if (!sheetRaw || !trackerRaw) return false;
+
+        const trackerParts = trackerRaw
+            .split(/[\/,;]+/)
+            .map(part => normalizePlate(part))
+            .filter(part => part.length >= 4);
+
+        const sheetParts = sheetRaw
+            .split(/[\/,;]+/)
+            .map(part => normalizePlate(part))
+            .filter(part => part.length >= 4);
+
+        if (trackerParts.length === 0 || sheetParts.length === 0) return false;
+
+        return sheetParts.some(sPart => {
+            const sDigits = sPart.replace(/[^0-9]/g, "");
+            return trackerParts.some(tPart => {
+                const tDigits = tPart.replace(/[^0-9]/g, "");
+                if (sPart === tPart || sPart.includes(tPart) || tPart.includes(sPart)) return true;
+                if (sDigits.length >= 4 && tDigits.length >= 4 && (sDigits === tDigits || sDigits.includes(tDigits) || tDigits.includes(sDigits))) return true;
+                return false;
+            });
+        });
+    }
+
+    function normalizeDatePart(rawDate) {
+        const s = String(rawDate || "").trim().split(" ")[0];
+        const m1 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (m1) return `${parseInt(m1[1], 10)}/${parseInt(m1[2], 10)}/${m1[3]}`;
+        const m2 = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (m2) return `${parseInt(m2[2], 10)}/${parseInt(m2[3], 10)}/${m2[1]}`;
+        return s;
+    }
+
+    function parseSheetSmartly(sheet) {
+        const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        if (!aoa || aoa.length === 0) return [];
+
+        const headerKeywords = ["plate", "license", "vehicle", "device", "object", "asset", "start location", "end location", "address", "location", "place", "city", "lat", "lon", "lng", "distance", "trip", "odometer", "mileage", "km", "status", "state", "date", "time"];
+        let headerRowIdx = 0, maxHits = -1;
+        for (let i = 0; i < Math.min(aoa.length, 15); i++) {
+            const hits = aoa[i].map(c => String(c || "").toLowerCase().trim()).reduce((acc, cell) => acc + (cell && headerKeywords.some(kw => cell.includes(kw)) ? 1 : 0), 0);
+            if (hits > maxHits) { maxHits = hits; headerRowIdx = i; }
+        }
+        if (maxHits >= 1) {
+            const headers = aoa[headerRowIdx].map((h, idx) => String(h || "").trim() || `col_${idx}`), result = [];
+            for (let r = headerRowIdx + 1; r < aoa.length; r++) {
+                const row = aoa[r];
+                if (!row || row.every(v => String(v ?? "").trim() === "")) continue;
+                const obj = {};
+                headers.forEach((h, cIdx) => { obj[h] = row[cIdx] ?? ""; });
+                result.push(obj);
+            }
+            if (result.length > 0) return result;
+        }
+        return XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    }
+
+    function parseCoordsFromRow(row) {
+        let lat = NaN, lon = NaN;
+        const keys = Object.keys(row || {});
+
+        for (const k of keys) {
+            const kl = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+            const v = row[k];
+            if (v === "" || v === null || v === undefined) continue;
+            const vs = String(v).trim();
+            if (!vs || vs.toUpperCase() === "NA" || vs.toUpperCase() === "N/A" || /invalid/i.test(vs)) continue;
+
+            if (kl === "lat" || kl === "latitude" || kl.endsWith("latitude") || kl.startsWith("lat")) {
+                const parsed = parseFloat(vs.replace(/[^0-9.-]/g, ""));
+                if (!Number.isNaN(parsed)) lat = parsed;
+            } else if (kl === "lon" || kl === "lng" || kl === "longitude" || kl.endsWith("longitude") || kl.startsWith("lon") || kl.startsWith("lng")) {
+                const parsed = parseFloat(vs.replace(/[^0-9.-]/g, ""));
+                if (!Number.isNaN(parsed)) lon = parsed;
+            }
+        }
+        return { lat, lon };
+    }
+
+    function extractField(row, keys) {
+        const rowKeys = Object.keys(row || {});
+        for (const keyPhrase of keys) {
+            const phraseNorm = String(keyPhrase).toLowerCase().replace(/[^a-z0-9]/g, "");
+            for (const k of rowKeys) {
+                const kl = k.toLowerCase();
+                const klNorm = kl.replace(/[^a-z0-9]/g, "");
+                if (kl.includes("speed")) continue;
+                if (kl.includes(keyPhrase) || (phraseNorm && klNorm.includes(phraseNorm))) {
+                    const val = String(row[k] ?? "").trim();
+                    if (val !== "" && val.toUpperCase() !== "NA" && val.toUpperCase() !== "N/A" && val.toUpperCase() !== "N/R") {
+                        return val;
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    function findPlateInRow(row) {
+        if (!row || typeof row !== "object") return "";
+        const plateKeys = ["vehicle", "plate", "license", "device", "object", "asset", "name"];
+        for (const pk of plateKeys) {
+            for (const k of Object.keys(row)) {
+                const kl = k.toLowerCase().trim();
+                if (kl.includes("speed") || kl.includes("time") || kl.includes("date") || kl.includes("location") || kl.includes("distance")) continue;
+                if (kl.includes(pk)) {
+                    const val = String(row[k] ?? "").trim();
+                    if (val && val.toUpperCase() !== "NA" && val.toUpperCase() !== "N/A") {
+                        return val;
+                    }
+                }
+            }
+        }
+        for (const k of Object.keys(row)) {
+            const val = String(row[k] ?? "").trim();
+            if (val && /\d{4,}/.test(val)) return val;
+        }
+        return "";
+    }
+
+    function extractCleanDistanceFromRow(row) {
+        if (!row || typeof row !== "object") return "";
+        const priorityKeys = ["distance_km", "distance (km)", "distance", "total distance", "trip distance", "km", "mileage", "odometer"];
+        const rowKeys = Object.keys(row);
+        for (const pk of priorityKeys) {
+            for (const k of rowKeys) {
+                const kl = k.toLowerCase().trim();
+                if (kl.includes("speed")) continue;
+                if (kl === pk || kl.includes("distance") || kl === "km" || kl.endsWith("(km)")) {
+                    const rawVal = row[k];
+                    if (rawVal === "" || rawVal === null || rawVal === undefined) continue;
+                    const cleaned = String(rawVal).replace(/,/g, "").replace(/[^0-9.-]/g, "").trim();
+                    if (!cleaned) continue;
+                    const num = parseFloat(cleaned);
+                    if (!Number.isNaN(num)) {
+                        return num === 0 ? 0 : Number(num.toFixed(2));
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    function inferCurrentSlotFromClock() {
+        const h = new Date().getHours();
+        if (h < 11) return "morning";
+        if (h < 15) return "lunch";
+        return "afternoon";
+    }
+
+    function mergeRawTrackerRowsByPlate(rows) {
+        const byPlate = new Map();
+        const passthrough = [];
+
+        (rows || []).forEach(r => {
+            if (!r || typeof r !== "object") return;
+            const plate = findPlateInRow(r);
+            const key = normalizePlate(plate);
+            if (!key) {
+                passthrough.push(r);
+                return;
+            }
+
+            if (!byPlate.has(key)) {
+                byPlate.set(key, Object.assign({}, r));
+                return;
+            }
+
+            const existing = byPlate.get(key);
+            const exCoords = parseCoordsFromRow(existing);
+            const newCoords = parseCoordsFromRow(r);
+            if ((Number.isNaN(exCoords.lat) || Number.isNaN(exCoords.lon)) && !Number.isNaN(newCoords.lat) && !Number.isNaN(newCoords.lon)) {
+                existing.Latitude = newCoords.lat;
+                existing.Longitude = newCoords.lon;
+            }
+
+            const exLoc = extractLocationTextFromRow(existing);
+            const newLoc = extractLocationTextFromRow(r);
+            if (!exLoc && newLoc) {
+                existing.Location = newLoc;
+            }
+
+            const exDist = extractCleanDistanceFromRow(existing);
+            const newDist = extractCleanDistanceFromRow(r);
+            if (newDist !== "") {
+                if (typeof exDist === "number" && typeof newDist === "number") {
+                    existing["Distance (KM)"] = Number((exDist + newDist).toFixed(2));
+                } else if (exDist === "") {
+                    existing["Distance (KM)"] = newDist;
+                }
+            }
+        });
+
+        return [...byPlate.values(), ...passthrough];
+    }
+
+    function applyRowsToTargetLists(rows, slot, targetLists) {
+        const mergedInputRows = mergeRawTrackerRowsByPlate(rows);
+        const useDateFilter = document.getElementById('filterByArventoDate').checked;
+        const targetDateNorm = normalizeDatePart(document.getElementById('arventoTargetDate').value);
+        let matchedCount = 0;
+        const matchedPlatesList = [];
+
+        mergedInputRows.forEach(aRow => {
+            const trackerPlate = findPlateInRow(aRow);
+            if (!trackerPlate) return;
+            const dateRaw = extractField(aRow, ["end time", "start time", "date/time", "datetime", "date", "time", "gps time", "last update", "timestamp"]);
+            if (useDateFilter && targetDateNorm && dateRaw && normalizeDatePart(dateRaw) !== targetDateNorm) return;
+
+            const { lat, lon } = parseCoordsFromRow(aRow);
+            const coordCity = sanitizeCityName(resolveCityFromCoords(lat, lon));
+            const rawLocText = extractLocationTextFromRow(aRow);
+            const textCity = coordCity ? "" : sanitizeCityName(extractSmartPlaceName(rawLocText));
+            const cityName = sanitizeCityName(coordCity || textCity);
+            const cleanDistance = extractCleanDistanceFromRow(aRow);
+
+            targetLists.forEach(list => {
+                (list || []).forEach(truck => {
+                    if (platesMatch(truck.plate, trackerPlate)) {
+                        matchedCount++;
+                        const kmLabel = cleanDistance !== "" ? ` [${cleanDistance} KM]` : "";
+                        matchedPlatesList.push(`${truck.plate} -> ${cityName || ""}${kmLabel}`);
+
+                        if (slot === "morning") {
+                            if (cityName) truck.gpsMorning = cityName;
+                            if (cleanDistance !== "") truck.kmMorning = cleanDistance;
+                        } else if (slot === "lunch") {
+                            if (cityName) truck.gpsLunch = cityName;
+                            if (cleanDistance !== "") truck.kmLunch = cleanDistance;
+                        } else if (slot === "afternoon") {
+                            if (cityName) truck.gpsAftern = cityName;
+                            if (cleanDistance !== "") truck.kmAftern = cleanDistance;
+                        }
+
+                        if (!isPlateRed(truck) && cleanDistance !== "") {
+                            updateHaltedByKmAndCity(truck, cleanDistance, cityName);
+                        }
+                    }
+                });
+            });
+        });
+
+        targetLists.forEach(list => {
+            (list || []).forEach(truck => {
+                propagateChronologicalFill(truck, slot);
+                fillMissingSlotsForTruck(truck);
+                const activeKm = slot === "morning" ? truck.kmMorning : (slot === "lunch" ? truck.kmLunch : truck.kmAftern);
+                const activeCity = slot === "morning" ? truck.gpsMorning : (slot === "lunch" ? truck.gpsLunch : truck.gpsAftern);
+                if (!isPlateRed(truck)) {
+                    updateHaltedByKmAndCity(truck, activeKm, activeCity);
+                }
+                applyToDjiboutiGpsRules(truck);
+            });
+        });
+
+        return { matchedCount, matchedPlatesList };
+    }
+
+    function readWorkbookRows(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true });
+                    resolve(parseSheetSmartly(wb.Sheets[wb.SheetNames[0]]));
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            reader.onerror = () => reject(reader.error || new Error("File read failed"));
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    async function importArventoSlot(event, slot) {
+        const files = Array.from(event.target.files || []);
+        if (files.length === 0) return;
+        try {
+            const allRows = [];
+            for (const f of files) {
+                const fileRows = await readWorkbookRows(f);
+                if (Array.isArray(fileRows)) allRows.push(...fileRows);
+            }
+            const allLists = [reportState.borkena, reportState.jerr, reportState.gebya, reportState.dynamic];
+            const { matchedCount, matchedPlatesList } = applyRowsToTargetLists(allRows, slot, allLists);
+            saveAllState();
+            renderAllViews();
+            alert(`${matchedCount} መኪኖች በ ${slot.toUpperCase()} (ከተማ + KM + Days Halted) ተሞልተዋል!\n${matchedPlatesList.slice(0, 30).join("\n")}`);
+        } catch (err) {
+            alert("Excel ፋይል ማንበብ አልተቻለም: " + err.message);
+        } finally {
+            event.target.value = "";
+        }
+    }
+
+    function collectServerRows(payload) {
+        if (!payload) return [];
+        if (Array.isArray(payload)) return payload;
+        const buckets = [
+            payload.rows, payload.data, payload.vehicles, payload.ztrack,
+            payload.arvento, payload.gps, payload.items, payload.records,
+            payload.summary_rows, payload.trip_summary,
+            payload.result && payload.result.rows,
+            payload.result && payload.result.data,
+            payload.data && payload.data.rows,
+            payload.data && payload.data.vehicles
+        ];
+        const combined = [];
+        buckets.forEach(b => {
+            if (Array.isArray(b)) combined.push(...b);
+        });
+        return combined;
+    }
+
+    function getSyncEndpointCandidates() {
+        const endpoints = [];
+        if (window.location.protocol.startsWith("http")) {
+            endpoints.push("/api/sync", "/sync");
+        }
+        endpoints.push(
+            "http://127.0.0.1:8765/api/sync",
+            "http://127.0.0.1:8000/api/sync",
+            "http://localhost:8765/api/sync",
+            "http://localhost:8000/api/sync"
+        );
+        return [...new Set(endpoints)];
+    }
+
+    async function syncFromArventoServer(slot = null, silent = false) {
+        const activeSlot = slot || inferCurrentSlotFromClock();
+        const btn = document.getElementById("btnSyncArvento");
+        const statusEl = document.getElementById("autoSyncStatus");
+        if (btn) { btn.disabled = true; btn.textContent = "⏳ Syncing..."; }
+        if (statusEl) statusEl.textContent = `⏳ ከ ZTrack (Vehicle + Trip Summary KM) በራሱ በማጣመር በመሙላት ላይ (${activeSlot})...`;
+
+        try {
+            let data = null;
+            let lastErr = null;
+            for (const url of getSyncEndpointCandidates()) {
+                try {
+                    const resp = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ slot: activeSlot, tab: activeTab, source: "ztrack" })
+                    });
+                    const parsed = await resp.json();
+                    if (!resp.ok || parsed.ok === false) {
+                        throw new Error(parsed.error || parsed.message || `HTTP ${resp.status}`);
+                    }
+                    data = parsed;
+                    break;
+                } catch (e) {
+                    lastErr = e;
+                }
+            }
+
+            if (!data) {
+                throw lastErr || new Error("Server አልተገኘም");
+            }
+
+            const rows = collectServerRows(data);
+            const allLists = [reportState.borkena, reportState.jerr, reportState.gebya, reportState.dynamic];
+            const { matchedCount, matchedPlatesList } = applyRowsToTargetLists(rows, activeSlot, allLists);
+
+            saveAllState();
+            renderAllViews();
+
+            const totalRecords = rows.length || data.count || 0;
+            const summaryMsg = `✅ ZTrack Auto-Sync (${activeSlot}): ${totalRecords} records | ${matchedCount} መኪኖች (ከተማ + KM + Days Halted) ተሞልተዋል`;
+            if (statusEl) statusEl.textContent = summaryMsg;
+            if (!silent) {
+                alert(`${summaryMsg}\n${matchedPlatesList.slice(0, 25).join("\n")}`);
+            }
+        } catch (err) {
+            const errMsg = `❌ Sync አልተሳካም (server.py መሮጡን ያረጋግጡ): ${err.message}`;
+            if (statusEl) statusEl.textContent = errMsg;
+            if (!silent) alert(errMsg);
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = "🔄 Sync from ZTrack"; }
+        }
+    }
+
+    function switchSheetTab(tab) {
+        activeTab = tab;
+        document.getElementById('tabBtnBorkena').classList.toggle('active', tab === 'borkena');
+        document.getElementById('tabBtnJerr').classList.toggle('active', tab === 'jerr');
+        document.getElementById('tabBtnGebya').classList.toggle('active', tab === 'gebya');
+        document.getElementById('tabBtnDynamic').classList.toggle('active', tab === 'dynamic');
+        renderAllViews();
+    }
+
+    function updateRowField(idx, field, val) {
+        const list = reportState[activeTab];
+        if (!list[idx]) return;
+        list[idx][field] = ["gpsMorning", "gpsLunch", "gpsAftern"].includes(field) ? sanitizeCityName(val) : val;
+
+        if (field === "no") { saveAllState(); renderFleetTable(); return; }
+        if (["to", "from"].includes(field)) {
+            applyToDjiboutiGpsRules(list[idx]);
+            saveAllState(); renderFleetTable(); renderSummaryTable();
+            return;
+        }
+        if (["gpsMorning", "kmMorning"].includes(field)) {
+            propagateChronologicalFill(list[idx], "morning");
+            if (!isPlateRed(list[idx])) updateHaltedByKmAndCity(list[idx], list[idx].kmMorning, list[idx].gpsMorning);
+            applyToDjiboutiGpsRules(list[idx]);
+            saveAllState(); renderFleetTable(); renderSummaryTable();
+            return;
+        }
+        if (["gpsLunch", "kmLunch"].includes(field)) {
+            propagateChronologicalFill(list[idx], "lunch");
+            if (!isPlateRed(list[idx])) updateHaltedByKmAndCity(list[idx], list[idx].kmLunch, list[idx].gpsLunch);
+            applyToDjiboutiGpsRules(list[idx]);
+            saveAllState(); renderFleetTable(); renderSummaryTable();
+            return;
+        }
+        if (["gpsAftern", "kmAftern"].includes(field)) {
+            propagateChronologicalFill(list[idx], "afternoon");
+            if (!isPlateRed(list[idx])) updateHaltedByKmAndCity(list[idx], list[idx].kmAftern, list[idx].gpsAftern);
+            applyToDjiboutiGpsRules(list[idx]);
+            saveAllState(); renderFleetTable(); renderSummaryTable();
+            return;
+        }
+        saveAllState();
+        renderSummaryTable();
+    }
+
+    function cyclePlateColor(idx) {
+        const colors = ["", "yellow", "red", "green", "white"], row = reportState[activeTab][idx];
+        row.plateColor = colors[(colors.indexOf(row.plateColor || "") + 1) % colors.length];
+        saveAllState();
+        renderFleetTable();
+        renderSummaryTable();
+    }
+
+    function moveTruckToSection(idx, targetSec) {
+        const list = reportState[activeTab] || [];
+        const truck = list[idx];
+        if (!truck) return;
+        const oldSec = truck.section || "main";
+        if (oldSec === targetSec) return;
+
+        truck.section = targetSec;
+        if (targetSec === "longGarage") {
+            if (!isFilledValue(truck.gpsMorning) && !truck._clearedMorning) truck.gpsMorning = "Garage";
+            if (!isFilledValue(truck.gpsLunch) && !truck._clearedLunch) truck.gpsLunch = "Garage";
+            if (!isFilledValue(truck.gpsAftern) && !truck._clearedAftern) truck.gpsAftern = "Garage";
+            applyToDjiboutiGpsRules(truck);
+        } else {
+            if (oldSec === "longGarage" && (truck.plateColor === "red" || truck.plateColor === "yellow")) truck.plateColor = "";
+            if (normPlaceKey(truck.gpsMorning) === "garage") truck.gpsMorning = "";
+            if (normPlaceKey(truck.gpsLunch) === "garage") truck.gpsLunch = "";
+            if (normPlaceKey(truck.gpsAftern) === "garage") truck.gpsAftern = "";
+            fillMissingSlotsForTruck(truck);
+            applyToDjiboutiGpsRules(truck);
+        }
+
+        list.splice(idx, 1);
+        const secIndices = [];
+        list.forEach((r, i) => { if ((r.section || "main") === targetSec) secIndices.push(i); });
+        const insertAt = secIndices.length > 0 ? (secIndices[secIndices.length - 1] + 1) : list.length;
+        list.splice(insertAt, 0, truck);
+
+        saveAllState();
+        renderAllViews();
+    }
+
+    function promptMoveSection(idx) {
+        const list = reportState[activeTab] || [];
+        const truck = list[idx];
+        if (!truck) return;
+        const curSec = truck.section || "main";
+        const choice = prompt(
+            `ይህን መኪና (${truck.plate || "ያለ Plate"}) ወደየት ማዛወር ይፈልጋሉ?\n1 = Normal (ዋና)\n2 = Tebabri\n3 = Garage Long Time\n(አሁን ያለበት: ${curSec})`,
+            curSec === "longGarage" ? "1" : (curSec === "tebabri" ? "3" : "2")
+        );
+        if (!choice) return;
+        const c = choice.trim().toLowerCase();
+        if (c === "1" || c === "normal" || c === "main") moveTruckToSection(idx, "main");
+        else if (c === "2" || c === "tebabri" || c === "tebabbri") moveTruckToSection(idx, "tebabri");
+        else if (c === "3" || c === "garage" || c === "long" || c === "garage long time") moveTruckToSection(idx, "longGarage");
+    }
+
+    function addNewTruckRow(sectionType) {
+        const list = reportState[activeTab] || [];
+        const secIndices = [];
+        list.forEach((r, idx) => { if ((r.section || "main") === sectionType) secIndices.push(idx); });
+
+        const defaultPos = secIndices.length > 0 ? (secIndices.length + 1) : 1;
+        const posInput = prompt(
+            `በየትኛው ቁጥር (Position) ላይ ይጨመር?\n(ለምሳሌ ከ 1 እና 2 መካከል ለማስገባት 1.5 ወይም 2 ያስገቡ፤ በመጨረሻ ለመጨመር Enter ይበሉ)`,
+            String(defaultPos)
+        );
+        if (posInput === null) return;
+
+        const trimmedPos = posInput.trim();
+        const parsedPos = parseFloat(trimmedPos);
+
+        const defaultCurrent = activeTab === "borkena" ? "Borkena" : (activeTab === "gebya" ? "Gebya" : (activeTab === "dynamic" ? "Dynamic" : "Abat"));
+        const newRow = makeRow(
+            sectionType, trimmedPos || defaultPos, "", defaultCurrent, "", "",
+            sectionType === "longGarage" ? "red" : "",
+            sectionType === "longGarage" ? "Garage" : "Djibouti",
+            sectionType === "longGarage" ? "Garage" : "Djibouti",
+            "", sectionType === "longGarage" ? "Garage" : "", "",
+            sectionType === "longGarage" ? "Garage" : "", "",
+            sectionType === "longGarage" ? "Garage" : "", "",
+            "", "", 0, 0, 0, 0, 0
+        );
+
+        let insertAt = secIndices.length > 0 ? (secIndices[secIndices.length - 1] + 1) : list.length;
+        if (!Number.isNaN(parsedPos) && secIndices.length > 0) {
+            let foundSlot = false;
+            for (let k = 0; k < secIndices.length; k++) {
+                const rowIdx = secIndices[k];
+                const rowNoNum = parseFloat(list[rowIdx].no);
+                const rankVal = !Number.isNaN(rowNoNum) ? rowNoNum : (k + 1);
+                if (parsedPos <= rankVal) { insertAt = rowIdx; foundSlot = true; break; }
+            }
+            if (!foundSlot) insertAt = secIndices[secIndices.length - 1] + 1;
+        }
+
+        list.splice(insertAt, 0, newRow);
+        saveAllState();
+        renderAllViews();
+    }
+
+    function moveTruckRow(idx, delta) {
+        const list = reportState[activeTab] || [];
+        const targetIdx = idx + delta;
+        if (idx < 0 || idx >= list.length || targetIdx < 0 || targetIdx >= list.length) return;
+        const temp = list[idx];
+        list[idx] = list[targetIdx];
+        list[targetIdx] = temp;
+        saveAllState();
+        renderAllViews();
+    }
+
+    function deleteTruckRow(idx) {
+        if (!confirm("ይህን መኪና ከዝርዝሩ ማጥፋት ይፈልጋሉ?")) return;
+        reportState[activeTab].splice(idx, 1);
+        saveAllState();
+        renderAllViews();
+    }
+
+    function renderRowHtml(r, i) {
+        const sec = r.section || "main";
+        const lgMode = getLongGarageStyle();
+        let rowClass = "";
+        if (sec === "longGarage") {
+            if (lgMode === "full_red") rowClass = "long-garage-full-red";
+            else if (lgMode === "red_white") rowClass = "long-garage-red-white";
+            else if (lgMode === "full_white") rowClass = "long-garage-full-white";
+        }
+        const effectivePlateColor = getEffectivePlateColor(r);
+        const pClass = effectivePlateColor ? `plate-${effectivePlateColor}` : "", toClass = r.toColor ? `to-${r.toColor}` : "";
+        const displayNo = r.no !== undefined && r.no !== "" ? escAttr(r.no) : "";
+        return `<tr data-row-idx="${i}" class="${rowClass}">
+            <td><input class="cell-input no-col" value="${displayNo}" onchange="updateRowField(${i}, 'no', this.value)"></td>
+            <td><input class="cell-input name" value="${escAttr(r.name)}" onchange="updateRowField(${i}, 'name', this.value)"></td>
+            <td><input class="cell-input" style="width:68px;" value="${escAttr(r.currentTruck)}" onchange="updateRowField(${i}, 'currentTruck', this.value)"></td>
+            <td><input class="cell-input" style="width:74px;" value="${escAttr(r.changedTo)}" onchange="updateRowField(${i}, 'changedTo', this.value)"></td>
+            <td class="${pClass}" onclick="handleCellPainterClick(${i}, 'plate')"><input class="cell-input" style="width:105px; font-weight:bold;" value="${escAttr(r.plate)}" onchange="updateRowField(${i}, 'plate', this.value)"></td>
+            <td><input class="cell-input" value="${escAttr(r.from)}" onchange="updateRowField(${i}, 'from', this.value)"></td>
+            <td class="${toClass}" onclick="handleCellPainterClick(${i}, 'to')"><input class="cell-input" value="${escAttr(r.to)}" onchange="updateRowField(${i}, 'to', this.value)"></td>
+            <td><input class="cell-input" value="${escAttr(sanitizeCityName(r.gpsMorning))}" onchange="updateRowField(${i}, 'gpsMorning', this.value)"></td>
+            <td><input class="cell-input km" type="text" value="${escAttr(r.kmMorning)}" onchange="updateRowField(${i}, 'kmMorning', this.value)"></td>
+            <td><input class="cell-input" value="${escAttr(sanitizeCityName(r.gpsLunch))}" onchange="updateRowField(${i}, 'gpsLunch', this.value)"></td>
+            <td><input class="cell-input km" type="text" value="${escAttr(r.kmLunch)}" onchange="updateRowField(${i}, 'kmLunch', this.value)"></td>
+            <td><input class="cell-input" value="${escAttr(sanitizeCityName(r.gpsAftern))}" onchange="updateRowField(${i}, 'gpsAftern', this.value)"></td>
+            <td><input class="cell-input km" type="text" value="${escAttr(r.kmAftern)}" onchange="updateRowField(${i}, 'kmAftern', this.value)"></td>
+            <td><input class="cell-input" style="width:108px;" value="${escAttr(r.halted)}" onchange="updateRowField(${i}, 'halted', this.value)"></td>
+            <td><input class="cell-input" value="${escAttr(r.remark)}" onchange="updateRowField(${i}, 'remark', this.value)"></td>
+            <td><input class="cell-input cnt" type="text" value="${escAttr(r.habesha)}" onchange="updateRowField(${i}, 'habesha', this.value)"></td>
+            <td><input class="cell-input cnt" type="text" value="${escAttr(r.petro)}" onchange="updateRowField(${i}, 'petro', this.value)"></td>
+            <td><input class="cell-input cnt" type="text" value="${escAttr(r.ybp)}" onchange="updateRowField(${i}, 'ybp', this.value)"></td>
+            <td><input class="cell-input cnt" type="text" value="${escAttr(r.epseH)}" onchange="updateRowField(${i}, 'epseH', this.value)"></td>
+            <td><input class="cell-input cnt" type="text" value="${escAttr(r.epseP)}" onchange="updateRowField(${i}, 'epseP', this.value)"></td>
+            <td>
+                <button type="button" class="btn-mini" title="ወደ ላይ" onclick="moveTruckRow(${i}, -1)">⬆️</button>
+                <button type="button" class="btn-mini" title="ወደ ታች" onclick="moveTruckRow(${i}, 1)">⬇️</button>
+                <button type="button" class="btn-move-sec" title="ወደ Normal / Tebabri / Garage Long Time አዛውር" onclick="promptMoveSection(${i})">↪️</button>
+                <button type="button" class="btn-orange" style="padding:2px 6px; font-size:0.7rem;" onclick="cyclePlateColor(${i})">🎨</button>
+                <button type="button" class="btn-red" onclick="deleteTruckRow(${i})">🗑️</button>
+            </td>
+        </tr>`;
+    }
+
+    function renderFleetTable() {
+        document.getElementById('countBorkena').textContent = (reportState.borkena || []).length;
+        document.getElementById('countJerr').textContent = (reportState.jerr || []).length;
+        document.getElementById('countGebya').textContent = (reportState.gebya || []).length;
+        document.getElementById('countDynamic').textContent = (reportState.dynamic || []).length;
+        const tbody = document.getElementById('fleetTableBody'), list = reportState[activeTab] || [];
+        if (list.length === 0) { tbody.innerHTML = '<tr><td colspan="21">ምንም መኪና የለም</td></tr>'; return; }
+        let html = "", addedTeb = false, addedJerr = false, addedGar = false;
+        list.forEach((r, i) => {
+            const sec = r.section || "main";
+            if (sec === "tebabri" && !addedTeb) { html += `<tr class="section-row"><td></td><td style="text-decoration:underline;">Tebabri</td><td colspan="19"></td></tr>`; addedTeb = true; }
+            if (sec === "jerrSub" && !addedJerr) { html += `<tr class="section-row"><td></td><td style="text-decoration:underline;">Jerr</td><td colspan="19"></td></tr>`; addedJerr = true; }
+            if (sec === "longGarage" && !addedGar) { html += `<tr class="section-row"><td></td><td style="text-decoration:underline;">Garage Long Time</td><td colspan="19"></td></tr>`; addedGar = true; }
+            html += renderRowHtml(r, i);
+        });
+        tbody.innerHTML = html;
+    }
+
+    function computeLocationSummary() {
+        const list = reportState[activeTab] || [];
+        const stats = {
+            djiboutiLoad: { m: 0, l: 0, a: 0 },
+            djiUnder: { m: 0, l: 0, a: 0 },
+            djiNotLoad: { m: 0, l: 0, a: 0 },
+            garage: { m: 0, l: 0, a: 0 },
+            recovery: { m: 0, l: 0, a: 0 }
+        };
+
+        const countSlotForTruck = (r, rawLoc, slotKey) => {
+            if (!isFilledValue(rawLoc)) return;
+            const sec = r.section || "main";
+            if (sec === "longGarage") { stats.recovery[slotKey] += 1; return; }
+            const pCol = getEffectivePlateColor(r);
+            if (pCol === "red") stats.djiboutiLoad[slotKey] += 1;
+            else if (pCol === "yellow") stats.djiUnder[slotKey] += 1;
+            else if (pCol === "green") stats.djiNotLoad[slotKey] += 1;
+            else if (pCol === "white" || pCol === "") stats.garage[slotKey] += 1;
+        };
+
+        list.forEach(r => {
+            countSlotForTruck(r, r.gpsMorning, "m");
+            countSlotForTruck(r, r.gpsLunch, "l");
+            countSlotForTruck(r, r.gpsAftern, "a");
+        });
+
+        const totalDjiM = stats.djiboutiLoad.m + stats.djiNotLoad.m;
+        const totalDjiL = stats.djiboutiLoad.l + stats.djiNotLoad.l;
+        const totalDjiA = stats.djiboutiLoad.a + stats.djiNotLoad.a;
+
+        return {
+            stats, totalDjiM, totalDjiL, totalDjiA,
+            grandM: stats.djiboutiLoad.m + stats.djiUnder.m + stats.djiNotLoad.m + stats.garage.m + stats.recovery.m,
+            grandL: stats.djiboutiLoad.l + stats.djiUnder.l + stats.djiNotLoad.l + stats.garage.l + stats.recovery.l,
+            grandA: stats.djiboutiLoad.a + stats.djiUnder.a + stats.djiNotLoad.a + stats.garage.a + stats.recovery.a
+        };
+    }
+
+    function renderSummaryTable() {
+        const { stats, totalDjiM, totalDjiL, totalDjiA, grandM, grandL, grandA } = computeLocationSummary();
+        document.getElementById('locationSummaryBody').innerHTML = `
+            <tr><td><b>DjiboutiLoaded</b></td><td>${stats.djiboutiLoad.m}</td><td>${stats.djiboutiLoad.l}</td><td>${stats.djiboutiLoad.a}</td></tr>
+            <tr><td><b>Dji/Underloading</b></td><td>${stats.djiUnder.m}</td><td>${stats.djiUnder.l}</td><td>${stats.djiUnder.a}</td></tr>
+            <tr><td><b>Dji/ Not load</b></td><td>${stats.djiNotLoad.m}</td><td>${stats.djiNotLoad.l}</td><td>${stats.djiNotLoad.a}</td></tr>
+            <tr class="sum-gray"><td></td><td></td><td></td><td></td></tr>
+            <tr class="sum-total"><td>Total Djibouti</td><td>${totalDjiM}</td><td>${totalDjiL}</td><td>${totalDjiA}</td></tr>
+            <tr><td><b>Garage</b></td><td>${stats.garage.m}</td><td>${stats.garage.l}</td><td>${stats.garage.a}</td></tr>
+            <tr><td><b>Recovery</b></td><td>${stats.recovery.m}</td><td>${stats.recovery.l}</td><td>${stats.recovery.a}</td></tr>
+            <tr class="sum-total"><td>Total</td><td>${grandM}</td><td>${grandL}</td><td>${grandA}</td></tr>
+        `;
+    }
+
+    function renderAllViews() { renderFleetTable(); renderSummaryTable(); updateFormatPainterUI(); updateLongGarageStyleButton(); }
+
+    function excelColorHex(code) {
+        if (code === "yellow") return "FFFF00";
+        if (code === "red") return "FF0000";
+        if (code === "green") return "92D050";
+        if (code === "blue") return "8EA9DB";
+        if (code === "white") return "FFFFFF";
+        return null;
+    }
+
+    function colorCodeFromRgb(rgb) {
+        const hex = String(rgb || "").toUpperCase().replace(/^FF/, "");
+        if (hex === "FFFF00") return "yellow";
+        if (hex === "FF0000") return "red";
+        if (hex === "92D050") return "green";
+        if (hex === "8EA9DB") return "blue";
+        if (hex === "FFFFFF") return "white";
+        return "";
+    }
+
+    function detectSectionHeaderRow(row) {
+        const joined = row.map(v => String(v ?? "").trim()).filter(Boolean).join(" ").trim();
+        if (!joined) return null;
+        if (/^tebabri$/i.test(joined)) return "tebabri";
+        if (/^jerr$/i.test(joined)) return "jerrSub";
+        if (/^garage\s*long\s*time$/i.test(joined)) return "longGarage";
+        return null;
+    }
+
+    function parseFormattedTemplateSheet(ws, fallbackList) {
+        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        if (!aoa || aoa.length < 5) return null;
+
+        let currentSec = "main";
+        const parsedRows = [];
+
+        for (let r = 4; r < aoa.length; r++) {
+            const row = aoa[r];
+            if (!row || row.every(v => String(v ?? "").trim() === "")) continue;
+
+            const detectedSec = detectSectionHeaderRow(row);
+            const hasPlateOrName = String(row[4] ?? "").trim() !== "" || String(row[1] ?? "").trim() !== "";
+            if (detectedSec && (!hasPlateOrName || /^(tebabri|jerr|garage\s*long\s*time)$/i.test(String(row[1] ?? "").trim()))) {
+                currentSec = detectedSec;
+                continue;
+            }
+
+            const plateVal = String(row[4] ?? "").trim();
+            const nameVal = String(row[1] ?? "").trim();
+            if (!plateVal && !nameVal) continue;
+
+            const plateCell = ws[XLSX.utils.encode_cell({ r, c: 4 })];
+            const toCell = ws[XLSX.utils.encode_cell({ r, c: 6 })];
+            const pCol = colorCodeFromRgb(plateCell?.s?.fill?.fgColor?.rgb);
+            const tCol = colorCodeFromRgb(toCell?.s?.fill?.fgColor?.rgb);
+
+            const existingMatch = (fallbackList || []).find(t => platesMatch(t.plate, plateVal));
+            const rec = makeRow(
+                currentSec,
+                row[0] !== "" ? row[0] : (existingMatch ? existingMatch.no : ""),
+                nameVal,
+                String(row[2] ?? "").trim() || (existingMatch ? existingMatch.currentTruck : ""),
+                String(row[3] ?? "").trim(),
+                plateVal,
+                pCol || (existingMatch ? existingMatch.plateColor : ""),
+                String(row[5] ?? "").trim(),
+                String(row[6] ?? "").trim(),
+                tCol,
+                sanitizeCityName(String(row[7] ?? "").trim()),
+                row[8] !== "" ? row[8] : "",
+                sanitizeCityName(String(row[9] ?? "").trim()),
+                row[10] !== "" ? row[10] : "",
+                sanitizeCityName(String(row[11] ?? "").trim()),
+                row[12] !== "" ? row[12] : "",
+                String(row[13] ?? "").trim(),
+                String(row[14] ?? "").trim(),
+                row[15] !== "" ? row[15] : 0,
+                row[16] !== "" ? row[16] : 0,
+                row[17] !== "" ? row[17] : 0,
+                row[18] !== "" ? row[18] : 0,
+                row[19] !== "" ? row[19] : 0
+            );
+            fillMissingSlotsForTruck(rec);
+            applyToDjiboutiGpsRules(rec);
+            parsedRows.push(rec);
+        }
+        return parsedRows.length > 0 ? parsedRows : null;
+    }
+
+    function importBaseDailyExcel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true, cellStyles: true });
+                const sheetMap = [
+                    { key: "borkena", names: ["borkena and yibelu", "borkena"] },
+                    { key: "jerr", names: ["jerr and abat", "jerr"] },
+                    { key: "gebya", names: ["gebya"] },
+                    { key: "dynamic", names: ["dynamic and chalbex", "dynamic"] }
+                ];
+
+                let loadedSheets = 0;
+                sheetMap.forEach(({ key, names }) => {
+                    const matchedName = wb.SheetNames.find(sn => names.some(n => sn.toLowerCase().includes(n)));
+                    if (matchedName) {
+                        const parsed = parseFormattedTemplateSheet(wb.Sheets[matchedName], reportState[key]);
+                        if (parsed && parsed.length > 0) {
+                            reportState[key] = parsed;
+                            loadedSheets++;
+                        }
+                    }
+                });
+
+                if (loadedSheets === 0) {
+                    const rows = parseSheetSmartly(wb.Sheets[wb.SheetNames[0]]);
+                    if (!rows || rows.length === 0) {
+                        alert("በ Excel ፋይሉ ውስጥ ረድፎች አልተገኙም።");
+                        return;
+                    }
+                    const targetList = reportState[activeTab] || [];
+                    let updated = 0;
+                    rows.forEach(r => {
+                        const plateVal = findPlateInRow(r);
+                        if (!plateVal) return;
+                        const found = targetList.find(t => platesMatch(t.plate, plateVal));
+                        if (found) {
+                            const nm = extractField(r, ["name", "driver"]);
+                            const fr = extractField(r, ["from"]);
+                            const to = extractField(r, ["to"]);
+                            if (nm) found.name = nm;
+                            if (fr) found.from = fr;
+                            if (to) found.to = to;
+                            applyToDjiboutiGpsRules(found);
+                            updated++;
+                        }
+                    });
+                    saveAllState();
+                    renderAllViews();
+                    alert(`${updated} መኪኖች ከ Base Report ተዘምነዋል።`);
+                    return;
+                }
+
+                saveAllState();
+                renderAllViews();
+                alert(`ነባሩ Excel በተሳካ ሁኔታ ተጭኗል (${loadedSheets} sheets ተዘምነዋል)!`);
+            } catch (err) {
+                alert("Base Excel ማንበብ አልተቻለም: " + err.message);
+            }
+            event.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function applyCellStyle(ws, r, c, styleObj) {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+        ws[ref].s = styleObj;
+    }
+
+    function buildSheetFromRows(titleBanner, dateStr, rows) {
+        const aoa = [
+            [titleBanner],
+            ["", "", "", "", "Daily Report", "", "", "", `Date ${dateStr}`],
+            ["No", "Name", "አሁን የያዘው መኪና", "የተቀየረው", "Plate-No", "Traveled", "", "By-Gps Morning", "Morning KM", "By-Gps Lunch", "Lunch KM", "By-Gps Aftern", "Afternoon KM", "Days Halted", "Remark", "Habesha", "Petro", "Ybp", "EPSE H", "EPSE P"],
+            ["", "", "", "", "", "From", "To", "", "", "", "", "", "", "", "", "", "", "", "", ""]
+        ];
+
+        const rowMeta = [{ kind: "banner" }, { kind: "subbanner" }, { kind: "header" }, { kind: "header" }];
+        let addedTeb = false, addedJerr = false, addedGar = false;
+        rows.forEach(r => {
+            const sec = r.section || "main";
+            if (sec === "tebabri" && !addedTeb) { aoa.push(["", "Tebabri", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]); rowMeta.push({ kind: "secTitle" }); addedTeb = true; }
+            if (sec === "jerrSub" && !addedJerr) { aoa.push(["", "Jerr", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]); rowMeta.push({ kind: "secTitle" }); addedJerr = true; }
+            if (sec === "longGarage" && !addedGar) { aoa.push(["", "Garage Long Time", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]); rowMeta.push({ kind: "secTitle" }); addedGar = true; }
+
+            aoa.push([
+                r.no !== undefined && r.no !== "" ? r.no : "",
+                r.name || "", r.currentTruck || "", r.changedTo || "", r.plate || "",
+                r.from || "", r.to || "", sanitizeCityName(r.gpsMorning || ""),
+                r.kmMorning !== "" && r.kmMorning !== undefined ? r.kmMorning : "",
+                sanitizeCityName(r.gpsLunch || ""),
+                r.kmLunch !== "" && r.kmLunch !== undefined ? r.kmLunch : "",
+                sanitizeCityName(r.gpsAftern || ""),
+                r.kmAftern !== "" && r.kmAftern !== undefined ? r.kmAftern : "",
+                r.halted || "", r.remark || "",
+                r.habesha !== "" && r.habesha !== undefined ? r.habesha : "",
+                r.petro !== "" && r.petro !== undefined ? r.petro : "",
+                r.ybp !== "" && r.ybp !== undefined ? r.ybp : "",
+                r.epseH !== "" && r.epseH !== undefined ? r.epseH : "",
+                r.epseP !== "" && r.epseP !== undefined ? r.epseP : ""
+            ]);
+            rowMeta.push({ kind: "data", row: r });
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws["!merges"] = [
+            { s: { r: 0, c: 0 }, e: { r: 0, c: 19 } },
+            { s: { r: 2, c: 0 }, e: { r: 3, c: 0 } }, { s: { r: 2, c: 1 }, e: { r: 3, c: 1 } },
+            { s: { r: 2, c: 2 }, e: { r: 3, c: 2 } }, { s: { r: 2, c: 3 }, e: { r: 3, c: 3 } },
+            { s: { r: 2, c: 4 }, e: { r: 3, c: 4 } }, { s: { r: 2, c: 5 }, e: { r: 2, c: 6 } },
+            { s: { r: 2, c: 7 }, e: { r: 3, c: 7 } }, { s: { r: 2, c: 8 }, e: { r: 3, c: 8 } },
+            { s: { r: 2, c: 9 }, e: { r: 3, c: 9 } }, { s: { r: 2, c: 10 }, e: { r: 3, c: 10 } },
+            { s: { r: 2, c: 11 }, e: { r: 3, c: 11 } }, { s: { r: 2, c: 12 }, e: { r: 3, c: 12 } },
+            { s: { r: 2, c: 13 }, e: { r: 3, c: 13 } }, { s: { r: 2, c: 14 }, e: { r: 3, c: 14 } },
+            { s: { r: 2, c: 15 }, e: { r: 2, c: 19 } }
+        ];
+        ws["!cols"] = [
+            { wch: 3 }, { wch: 17 }, { wch: 9 }, { wch: 7 }, { wch: 15 }, { wch: 14 }, { wch: 14 },
+            { wch: 15 }, { wch: 9 }, { wch: 15 }, { wch: 7.5 }, { wch: 15 }, { wch: 7.5 },
+            { wch: 20 }, { wch: 22 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }
+        ];
+        ws["!rows"] = [{ hpt: 24 }, { hpt: 28 }];
+
+        const thinBorder = {
+            top: { style: "thin", color: { rgb: "78909C" } },
+            bottom: { style: "thin", color: { rgb: "78909C" } },
+            left: { style: "thin", color: { rgb: "78909C" } },
+            right: { style: "thin", color: { rgb: "78909C" } }
+        };
+
+        const lgMode = getLongGarageStyle();
+
+        for (let r = 0; r < aoa.length; r++) {
+            const meta = rowMeta[r];
+            for (let c = 0; c < 20; c++) {
+                if (meta.kind === "banner") {
+                    applyCellStyle(ws, r, c, {
+                        font: { bold: true, sz: 14, color: { rgb: "FFFFFF" } },
+                        fill: { patternType: "solid", fgColor: { rgb: "1A237E" } },
+                        alignment: { horizontal: "center", vertical: "center" }
+                    });
+                } else if (meta.kind === "subbanner") {
+                    applyCellStyle(ws, r, c, {
+                        font: { bold: true, sz: 11, color: { rgb: "000000" } },
+                        alignment: { horizontal: "center", vertical: "center", wrapText: true }
+                    });
+                } else if (meta.kind === "header") {
+                    applyCellStyle(ws, r, c, {
+                        font: { bold: true, sz: 10, color: { rgb: "111111" } },
+                        fill: { patternType: "solid", fgColor: { rgb: "ECEFF1" } },
+                        border: thinBorder,
+                        alignment: { horizontal: "center", vertical: "center", wrapText: true }
+                    });
+                } else if (meta.kind === "secTitle") {
+                    applyCellStyle(ws, r, c, {
+                        font: { bold: true, sz: 11, underline: true, color: { rgb: "000000" } },
+                        fill: { patternType: "solid", fgColor: { rgb: "EEF3F8" } },
+                        border: thinBorder,
+                        alignment: { horizontal: c === 1 ? "left" : "center", vertical: "center" }
+                    });
+                } else if (meta.kind === "data") {
+                    const truck = meta.row;
+                    const sec = truck.section || "main";
+                    const pColor = getEffectivePlateColor(truck);
+                    const tColor = truck.toColor || "";
+
+                    let cellBg = null;
+                    if (sec === "longGarage") {
+                        if (lgMode === "full_red") cellBg = "FF0000";
+                        else if (lgMode === "red_white") cellBg = (c === 4) ? "FF0000" : "FFFFFF";
+                        else if (lgMode === "full_white") cellBg = "FFFFFF";
+                    } else {
+                        if (c === 4) { const pHex = excelColorHex(pColor); if (pHex) cellBg = pHex; }
+                        else if (c === 6) { const tHex = excelColorHex(tColor); if (tHex) cellBg = tHex; }
+                    }
+
+                    const isBold = sec === "longGarage" || c === 4 || (c === 6 && !!tColor);
+                    const cellStyle = {
+                        font: { bold: isBold, sz: 10, color: { rgb: "000000" } },
+                        border: thinBorder,
+                        alignment: { horizontal: c === 1 || c === 14 ? "left" : "center", vertical: "center", wrapText: false }
+                    };
+                    if (cellBg) cellStyle.fill = { patternType: "solid", fgColor: { rgb: cellBg } };
+                    applyCellStyle(ws, r, c, cellStyle);
+                }
+            }
+        }
+        return ws;
+    }
+
+    function exportFormattedDailyExcel() {
+        const dateStr = document.getElementById('reportDateInput').value.trim() || getComputerTodayDate(), wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, buildSheetFromRows("Borkena And Yibelu Transport", dateStr, reportState.borkena || []), "Borkena and yibelu");
+        XLSX.utils.book_append_sheet(wb, buildSheetFromRows("Abatneh Chanie Fuel Transport Yetebaberut", dateStr, reportState.jerr || []), "JERR and Abat");
+        XLSX.utils.book_append_sheet(wb, buildSheetFromRows("Abatneh Chanie Fuel Transport and Gebya Transport", dateStr, reportState.gebya || []), "Gebya");
+        XLSX.utils.book_append_sheet(wb, buildSheetFromRows("Dynamic and Chalbex Transport", dateStr, reportState.dynamic || []), "Dynamic and chalbex");
+        XLSX.writeFile(wb, `Abat_transport_${dateStr.replace(/\//g, "-")}_Full_Report.xlsx`);
+    }
+
+    function openGoogleMapsForCity() {
+        const q = String(document.getElementById('gpsCityName')?.value || "").trim();
+        window.open(q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " Ethiopia")}` : `https://www.google.com/maps/@9.02,38.75,7z`, "_blank");
+    }
+
+    function splitLatLonIfCombined(rawText) {
+        const m = String(rawText || "").trim().match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]+\s*(-?\d+(?:\.\d+)?)$/);
+        if (!m) return false;
+        document.getElementById('gpsCityLat').value = m[1]; document.getElementById('gpsCityLon').value = m[2];
+        setCityHint(`ኮርዲኔት ተከፋፍሎ ገብቷል (${m[1]}, ${m[2]})`, "info");
+        return true;
+    }
+
+    function handleLatLonPaste(event) {
+        const pasted = (event.clipboardData || window.clipboardData)?.getData("text") || "";
+        if (pasted && /,|\s/.test(pasted.trim())) setTimeout(() => splitLatLonIfCombined(pasted), 0);
+    }
+
+    function populateCityDatalist() {
+        const dl = document.getElementById('knownCityDatalist');
+        if (!dl) return;
+        dl.innerHTML = [...new Set(getAllGpsPlaces().map(p => String(p.name || "").trim()).filter(Boolean))].map(n => `<option value="${escAttr(n)}"></option>`).join('');
+    }
+
+    function setCityHint(msg, mode) {
+        const el = document.getElementById('cityAutoFillHint');
+        if (!el) return;
+        el.classList.remove("warn", "info");
+        if (mode) el.classList.add(mode);
+        el.textContent = msg || "";
+    }
+
+    function fillLocalCityIfKnown(rawVal) {
+        const key = rawVal.toLowerCase(), exact = getAllGpsPlaces().find(p => String(p.name || "").trim().toLowerCase() === key), verified = VERIFIED_ETHIOPIA_COORDS[key];
+        if (exact) { document.getElementById('gpsCityLat').value = exact.lat; document.getElementById('gpsCityLon').value = exact.lon; setCityHint(`"${exact.name}" ተገኝቷል (${exact.lat}, ${exact.lon})`, "info"); return true; }
+        if (verified) { document.getElementById('gpsCityLat').value = verified[0]; document.getElementById('gpsCityLon').value = verified[1]; setCityHint(`"${rawVal}" ኮርዲኔት ተሞልቷል (${verified[0]}, ${verified[1]})`, "info"); return true; }
+        return false;
+    }
+
+    async function lookupCityCoordsOnline() {
+        const rawVal = String(document.getElementById('gpsCityName').value || "").trim();
+        if (!rawVal) { setCityHint("", ""); return; }
+        if (fillLocalCityIfKnown(rawVal) || rawVal.length < 2) return;
+        const seq = ++cityLookupSeq;
+        setCityHint(`"${rawVal}" በመፈለግ ላይ...`, "info");
+        try {
+            const data = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=et&q=${encodeURIComponent(rawVal)}`)).json();
+            if (seq !== cityLookupSeq) return;
+            if (Array.isArray(data) && data.length > 0) {
+                const lat = Number(parseFloat(data[0].lat).toFixed(6)), lon = Number(parseFloat(data[0].lon).toFixed(6));
+                if (isInsideEthiopiaOrDjibouti(lat, lon)) { document.getElementById('gpsCityLat').value = lat; document.getElementById('gpsCityLon').value = lon; setCityHint(`ተገኝቷል (${lat}, ${lon})`, "info"); return; }
+            }
+        } catch (e) {}
+        setCityHint(`በነፃ ካርታ አልተገኘም፤ Google Maps ክፈት ይጫኑ።`, "warn");
+    }
+
+    function scheduleOnlineCityLookup() {
+        const rawVal = String(document.getElementById('gpsCityName').value || "").trim();
+        if (!rawVal) { if (cityLookupTimer) clearTimeout(cityLookupTimer); setCityHint("", ""); return; }
+        if (fillLocalCityIfKnown(rawVal)) return;
+        if (cityLookupTimer) clearTimeout(cityLookupTimer);
+        cityLookupTimer = setTimeout(() => lookupCityCoordsOnline(), 450);
+    }
+
+    function openCityGpsModal() { populateCityDatalist(); setCityHint("", ""); renderGpsPlacesTable(); document.getElementById('cityGpsModal').style.display = 'flex'; }
+
+    function saveNewGpsPlace() {
+        const nameInput = document.getElementById('gpsCityName'), latInput = document.getElementById('gpsCityLat'), lonInput = document.getElementById('gpsCityLon');
+        splitLatLonIfCombined(latInput.value);
+        const name = nameInput.value.trim(), lat = parseFloat(latInput.value), lon = parseFloat(lonInput.value);
+        if (!isValidCityName(name) || !isInsideEthiopiaOrDjibouti(lat, lon)) { alert("ትክክለኛ የከተማ ስም እና ኮርዲኔት ያስገቡ!"); return; }
+
+        const nameLow = name.toLowerCase();
+        const existingCustom = getCustomGpsPlaces().filter(c => c.name.trim().toLowerCase() !== nameLow);
+        persistProtectedCustomCities(mergeCityLists([{ name, lat, lon }], existingCustom));
+
+        const deletedSet = getDeletedBuiltinKeys();
+        ETHIOPIA_ALL_CITIES.forEach(c => {
+            if (c.name.trim().toLowerCase() === nameLow && cityKey(c) !== cityKey({ name, lat, lon })) {
+                deletedSet.add(cityKey(c));
+            }
+        });
+        saveDeletedBuiltinKeys(deletedSet);
+
+        nameInput.value = ""; latInput.value = ""; lonInput.value = "";
+        setCityHint("", ""); populateCityDatalist(); renderGpsPlacesTable();
+        alert(`"${name}" (${lat}, ${lon}) ተመዝግቧል!`);
+    }
+
+    function renderGpsPlacesTable() {
+        const q = (document.getElementById('citySearchFilter')?.value || "").toLowerCase().trim();
+        const customKeys = new Set(getCustomGpsPlaces().map(c => cityKey(c)));
+        const allList = getAllGpsPlaces();
+        const badge = document.getElementById('totalCitiesCountBadge');
+        if (badge) badge.textContent = allList.length;
+
+        document.getElementById('gpsCityTbody').innerHTML = allList
+            .filter(p => !q || p.name.toLowerCase().includes(q))
+            .map(p => {
+                const k = cityKey(p);
+                const isCustom = customKeys.has(k);
+                const safeKey = escAttr(k);
+                return `<tr>
+                    <td><b>${escAttr(p.name)}</b></td>
+                    <td>${p.lat}</td>
+                    <td>${p.lon}</td>
+                    <td>${isCustom ? "Protected Custom" : "City / Route Active"}</td>
+                    <td>
+                        <button type="button" class="btn-mini" title="ኮርዲኔት አስተካክል" onclick="editGpsPlace('${safeKey}')">✏️</button>
+                        <button type="button" class="btn-red" title="ከዝርዝሩ አጥፋ" onclick="deleteAnyGpsPlace('${safeKey}')">🗑️</button>
+                    </td>
+                </tr>`;
+            }).join('');
+    }
+
+    if (isAuthenticated()) {
+        showMainApp();
+    } else {
+        showLoginScreen(true);
+    }
+</script>
+</body>
+</html>
