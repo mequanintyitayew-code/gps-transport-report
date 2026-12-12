@@ -10,16 +10,20 @@ import openpyxl
 
 BASE_DIR = Path(__file__).resolve().parent
 DESKTOP_DIR = Path(os.path.expanduser("~")) / "Desktop"
+IS_RENDER = os.environ.get("RENDER", "").strip().lower() == "true"
 
 
 def resolve_report_dir(env_var: str, desktop_subdir: str, local_subdir: str) -> Path:
     custom = os.environ.get(env_var, "").strip()
     if custom:
-        return Path(custom)
-    desktop_path = DESKTOP_DIR / desktop_subdir
-    if desktop_path.exists():
-        return desktop_path
-    return BASE_DIR / local_subdir
+        folder = Path(custom)
+    elif IS_RENDER:
+        folder = Path("/tmp") / local_subdir
+    else:
+        desktop_path = DESKTOP_DIR / desktop_subdir
+        folder = desktop_path if desktop_path.exists() else (BASE_DIR / local_subdir)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 REPORTS_DIR = resolve_report_dir("ARVENTO_REPORTS_DIR", "Arvento_Reports", "Arvento_Reports")
@@ -336,6 +340,15 @@ def run_arvento_sync():
         except Exception as exc:
             warning = f"arvento error: {exc}"
 
+    latest_file = get_latest_file_in_dir(REPORTS_DIR)
+    if latest_file:
+        return {
+            "source": "arvento",
+            "file": latest_file.name,
+            "rows": read_report_rows(latest_file, "arvento"),
+            "warning": warning,
+        }
+
     if parsed_stdout:
         rows = []
         for r in parsed_stdout["rows"]:
@@ -350,20 +363,11 @@ def run_arvento_sync():
             "warning": warning,
         }
 
-    latest_file = get_latest_file_in_dir(REPORTS_DIR)
-    if not latest_file:
-        return {
-            "source": "arvento",
-            "file": None,
-            "rows": [],
-            "warning": warning or f"No file in {REPORTS_DIR}",
-        }
-
     return {
         "source": "arvento",
-        "file": latest_file.name,
-        "rows": read_report_rows(latest_file, "arvento"),
-        "warning": warning,
+        "file": None,
+        "rows": [],
+        "warning": warning or f"No file in {REPORTS_DIR}",
     }
 
 
