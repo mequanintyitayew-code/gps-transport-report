@@ -402,23 +402,21 @@ def api_upload():
 
 @app.route("/api/sync", methods=["POST", "GET"])
 def api_sync():
+    req_source = (request.args.get("source") or request.form.get("source") or "").strip().lower()
     try:
-        arvento_res = run_arvento_sync()
-        ztrack_res = run_ztrack_sync()
+        if req_source == "arvento":
+            arvento_res = run_arvento_sync()
+            ztrack_res = {"source": "ztrack", "file": None, "rows": [], "warning": None}
+        elif req_source == "ztrack":
+            arvento_res = {"source": "arvento", "file": None, "rows": [], "warning": None}
+            ztrack_res = run_ztrack_sync()
+        else:
+            arvento_res = {"source": "arvento", "file": None, "rows": [], "warning": None}
+            ztrack_res = run_ztrack_sync()
 
         combined_rows = list(arvento_res["rows"]) + list(ztrack_res["rows"])
         warnings = [w for w in (arvento_res["warning"], ztrack_res["warning"]) if w]
         files_used = [f for f in (arvento_res["file"], ztrack_res["file"]) if f]
-
-        if not combined_rows and not files_used:
-            return jsonify({
-                "ok": True,
-                "file": "",
-                "count": 0,
-                "counts": {"arvento": 0, "ztrack": 0},
-                "rows": [],
-                "warning": " | ".join(warnings) if warnings else "No data synced",
-            })
 
         payload = {
             "ok": True,
