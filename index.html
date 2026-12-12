@@ -156,11 +156,7 @@
         .plate-white { background-color: #ffffff !important; color: #000 !important; font-weight: 700; }
         .to-blue { background-color: #8ea9db !important; color: #000 !important; font-weight: 700; }
 
-        /* Garage Long Time Row Modes:
-           1. full_red: ሙሉ ረድፍ ቀይ (#ff0000)
-           2. red_white: ቀይ እና ነጭ (red/white)
-           3. full_white: ሙሉ ነጭ (#ffffff)
-        */
+        /* Garage Long Time Row Modes */
         tr.long-garage-full-red td { background-color: #ff0000 !important; color: #000 !important; font-weight: 700; }
         tr.long-garage-red-white td { background-color: #ffffff; color: #000; font-weight: 700; }
         tr.long-garage-red-white td:nth-child(5) { background-color: #ff0000 !important; color: #000 !important; }
@@ -1824,18 +1820,37 @@
         return combined;
     }
 
+    function isLocalhostHost() {
+        const h = (window.location.hostname || "").toLowerCase();
+        return h === "127.0.0.1" || h === "localhost" || h === "[::1]";
+    }
+
     function getSyncEndpointCandidates() {
         const endpoints = [];
         if (window.location.protocol.startsWith("http")) {
-            endpoints.push("/api/sync", "/sync");
+            const origin = window.location.origin;
+            endpoints.push(`${origin}/api/sync`, `${origin}/sync`, `${origin}/api/ztrack-sync`);
         }
-        endpoints.push(
-            "http://127.0.0.1:8765/api/sync",
-            "http://127.0.0.1:8000/api/sync",
-            "http://localhost:8765/api/sync",
-            "http://localhost:8000/api/sync"
-        );
+        // Only fall back to local ports when running locally (avoids browser Private Network Access block on HTTPS Render)
+        if (!window.location.protocol.startsWith("http") || isLocalhostHost()) {
+            endpoints.push(
+                "http://127.0.0.1:8765/api/sync",
+                "http://127.0.0.1:8000/api/sync",
+                "http://localhost:8765/api/sync",
+                "http://localhost:8000/api/sync"
+            );
+        }
         return [...new Set(endpoints)];
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs = 90000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     async function syncFromArventoServer(slot = null, silent = false) {
@@ -1843,31 +1858,59 @@
         const btn = document.getElementById("btnSyncArvento");
         const statusEl = document.getElementById("autoSyncStatus");
         if (btn) { btn.disabled = true; btn.textContent = "⏳ Syncing..."; }
-        if (statusEl) statusEl.textContent = `⏳ ከ ZTrack (Vehicle + Trip Summary KM) በራሱ በማጣመር በመሙላት ላይ (${activeSlot})...`;
+        if (statusEl) statusEl.textContent = `⏳ ከ ZTrack Server ዳታ በማምጣት ላይ (${activeSlot}) — እባክዎ ትንሽ ይጠብቁ...`;
 
         try {
             let data = null;
             let lastErr = null;
-            for (const url of getSyncEndpointCandidates()) {
+            const candidates = getSyncEndpointCandidates();
+
+            for (const url of candidates) {
                 try {
-                    const resp = await fetch(url, {
+                    const resp = await fetchWithTimeout(url, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ slot: activeSlot, tab: activeTab, source: "ztrack" })
-                    });
-                    const parsed = await resp.json();
+                        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                        body: JSON.stringify({
+                            slot: activeSlot,
+                            tab: activeTab,
+                            source: "ztrack",
+                            date: document.getElementById("arventoTargetDate")?.value || getComputerTodayDate()
+                        })
+                    }, 90000);
+
+                    if (resp.status === 404 || resp.status === 405) {
+                        lastErr = new Error(`Endpoint ${url} አልተገኘም (HTTP ${resp.status})`);
+                        continue;
+                    }
+
+                    const rawText = await resp.text();
+                    let parsed = null;
+                    try {
+                        parsed = JSON.parse(rawText);
+                    } catch (jsonErr) {
+                        throw new Error(`ሰርቨሩ JSON ያልሆነ መልስ ሰጥቷል (HTTP ${resp.status})`);
+                    }
+
                     if (!resp.ok || parsed.ok === false) {
                         throw new Error(parsed.error || parsed.message || `HTTP ${resp.status}`);
                     }
                     data = parsed;
                     break;
                 } catch (e) {
+                    if (e && e.name === "AbortError") {
+                        lastErr = new Error("ZTrack ሰርቨሩ ምላሽ ለመስጠት ረጅም ጊዜ ወስዷል (Timeout) — በድጋሚ ይሞክሩ።");
+                        break;
+                    }
                     lastErr = e;
+                    // If server returned a real backend error (e.g. ZTrack login failed), stop trying other paths
+                    if (e && e.message && !e.message.includes("404") && !e.message.includes("405") && !e.message.includes("Failed to fetch")) {
+                        break;
+                    }
                 }
             }
 
             if (!data) {
-                throw lastErr || new Error("Server አልተገኘም");
+                throw lastErr || new Error("የ Render ሰርቨር ምላሽ አልሰጠም (እባክዎ ገጹን Refresh አድርገው እንደገና ይሞክሩ)");
             }
 
             const rows = collectServerRows(data);
@@ -1884,7 +1927,7 @@
                 alert(`${summaryMsg}\n${matchedPlatesList.slice(0, 25).join("\n")}`);
             }
         } catch (err) {
-            const errMsg = `❌ Sync አልተሳካም (server.py መሮጡን ያረጋግጡ): ${err.message}`;
+            const errMsg = `❌ Sync አልተሳካም: ${err.message}`;
             if (statusEl) statusEl.textContent = errMsg;
             if (!silent) alert(errMsg);
         } finally {
