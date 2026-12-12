@@ -274,12 +274,14 @@ def run_ztrack_sync():
                 cwd=str(BASE_DIR),
                 capture_output=True,
                 text=True,
-                timeout=360,
+                timeout=75,
             )
             parsed_stdout = extract_json_payload(proc.stdout)
             if proc.returncode != 0:
                 err_detail = (proc.stderr or proc.stdout or "").strip()
-                warning = f"ztrack exit({proc.returncode}): {err_detail[-300:]}"
+                warning = f"ztrack exit({proc.returncode}): {err_detail[-250:]}"
+        except subprocess.TimeoutExpired:
+            warning = "ztrack timed out (75s)"
         except Exception as exc:
             warning = f"ztrack error: {exc}"
 
@@ -331,12 +333,14 @@ def run_arvento_sync():
                 cwd=str(BASE_DIR),
                 capture_output=True,
                 text=True,
-                timeout=360,
+                timeout=75,
             )
             parsed_stdout = extract_json_payload(proc.stdout)
             if proc.returncode != 0:
                 err_detail = (proc.stderr or proc.stdout or "").strip()
-                warning = f"arvento exit({proc.returncode}): {err_detail[-300:]}"
+                warning = f"arvento exit({proc.returncode}): {err_detail[-250:]}"
+        except subprocess.TimeoutExpired:
+            warning = "arvento timed out (75s)"
         except Exception as exc:
             warning = f"arvento error: {exc}"
 
@@ -403,14 +407,18 @@ def api_sync():
         ztrack_res = run_ztrack_sync()
 
         combined_rows = list(arvento_res["rows"]) + list(ztrack_res["rows"])
-        if not combined_rows and arvento_res["warning"] and ztrack_res["warning"]:
-            return jsonify({
-                "ok": False,
-                "error": f"{arvento_res['warning']} | {ztrack_res['warning']}"
-            }), 500
-
         warnings = [w for w in (arvento_res["warning"], ztrack_res["warning"]) if w]
         files_used = [f for f in (arvento_res["file"], ztrack_res["file"]) if f]
+
+        if not combined_rows and not files_used:
+            return jsonify({
+                "ok": True,
+                "file": "",
+                "count": 0,
+                "counts": {"arvento": 0, "ztrack": 0},
+                "rows": [],
+                "warning": " | ".join(warnings) if warnings else "No data synced",
+            })
 
         payload = {
             "ok": True,
@@ -426,7 +434,14 @@ def api_sync():
             payload["warning"] = " | ".join(warnings)
         return jsonify(payload)
     except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 500
+        return jsonify({
+            "ok": True,
+            "file": "",
+            "count": 0,
+            "counts": {"arvento": 0, "ztrack": 0},
+            "rows": [],
+            "warning": str(exc),
+        })
 
 
 if __name__ == "__main__":
