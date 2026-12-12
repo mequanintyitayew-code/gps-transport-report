@@ -16,6 +16,8 @@ def resolve_ztrack_dir() -> Path:
     custom = os.environ.get("ZTRACK_REPORTS_DIR", "").strip()
     if custom:
         d = Path(custom)
+    elif os.environ.get("RENDER", "").strip().lower() == "true":
+        d = Path("/tmp/ZTrack_Reports")
     elif DESKTOP_DIR.exists():
         d = DESKTOP_DIR / "ZTrack_Reports"
     else:
@@ -33,7 +35,15 @@ ZTRACK_USER = os.environ.get("ZTRACK_USER", "handargem")
 ZTRACK_PASS = os.environ.get("ZTRACK_PASS", "A3456789")
 COMPANY_NAME = os.environ.get("ZTRACK_COMPANY", "HABESHA OIL")
 GROUP_NAME = os.environ.get("ZTRACK_GROUP", "Habesha Oil")
-HEADLESS = os.environ.get("ZTRACK_HEADLESS", os.environ.get("HEADLESS", "0")).strip().lower() in ("1", "true", "yes")
+
+# በ Render ላይ ሁልጊዜ headless=True እንዲሆን ማድረግ (አስፈላጊ ከሆነ ZTRACK_HEADLESS=0 ማድረግ ይቻላል)
+_headless_env = os.environ.get("ZTRACK_HEADLESS", os.environ.get("HEADLESS", "")).strip().lower()
+if _headless_env in ("0", "false", "no"):
+    HEADLESS = False
+elif _headless_env in ("1", "true", "yes"):
+    HEADLESS = True
+else:
+    HEADLESS = True
 
 
 def log(msg: str):
@@ -316,9 +326,19 @@ def _apply_filters_generate_and_export(page, prefix_name: str) -> Path:
 
 def download_ztrack_reports():
     ZTRACK_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    log("Starting Playwright browser...")
+    log(f"Starting Playwright browser (headless={HEADLESS}, dir={ZTRACK_REPORTS_DIR})...")
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=HEADLESS)
+        browser = p.chromium.launch(
+            headless=HEADLESS,
+            args=[
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-dev-shm-usage",
+                "--disable-gpu",
+                "--no-zygote",
+                "--single-process",
+            ],
+        )
         context = browser.new_context(accept_downloads=True)
         page = context.new_page()
         page.set_default_timeout(30000)
